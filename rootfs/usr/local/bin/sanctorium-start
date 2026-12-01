@@ -11,7 +11,9 @@ P_NODE=39100 P_CADVISOR=39101 P_SMART=39102 P_IGPU=39103 P_PIHOLE=39104 P_MC=391
 : "${MC_JAVA_SERVERS:=}" "${MC_BEDROCK_SERVERS:=}" "${INTEL_GPU_DEVICE:=}"
 export PIHOLE_PASSWORD INTEL_GPU_DEVICE
 ROOT="${HOST_ROOT:-/rootfs}"
-[ -d "$ROOT/proc" ] || { echo "WARN: host / not mounted at $ROOT – using container root"; ROOT=/; }
+# Only the host's /mnt needs to be mounted (at /rootfs/mnt): mount points are read from the host's
+# /proc/1/mountinfo (--pid=host) and disk usage via statfs() under $ROOT.
+[ -d "$ROOT/mnt" ] || { echo "WARN: host /mnt not mounted at $ROOT/mnt – array/pool usage will be missing"; mkdir -p "$ROOT"; }
 
 mkdir -p /data/grafana/plugins /data/prometheus /var/log/sanctorium /etc/sanctorium
 PROM=/etc/sanctorium/prometheus.yml

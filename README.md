@@ -50,7 +50,7 @@ Updating: Docker tab → **Check for Updates** → **Update**. GitHub rebuilds t
 | mc-monitor | Minecraft status pings (only if servers are set) | :39105 |
 
 The container runs with host networking (so it sees the real network interfaces), privileged (SMART and GPU access)
-and `--pid=host`. The host's `/` is mounted read-only at `/rootfs`. Data lives in `/mnt/user/appdata/sanctorium-monitor`.
+and `--pid=host`. The host's `/mnt` is mounted read-only at `/rootfs/mnt`. Data lives in `/mnt/user/appdata/sanctorium-monitor`.
 
 ## Notes
 

@@ -33,7 +33,7 @@
   <Config Name="Pi-hole port" Target="PIHOLE_PORT" Default="80" Mode="" Description="Port of the Pi-hole web UI." Type="Variable" Display="advanced" Required="false" Mask="false">80</Config>
   <Config Name="Pi-hole protocol" Target="PIHOLE_PROTOCOL" Default="http" Mode="" Description="http or https." Type="Variable" Display="advanced" Required="false" Mask="false">http</Config>
   <Config Name="Intel GPU device" Target="INTEL_GPU_DEVICE" Default="" Mode="" Description="Leave empty (single Intel GPU). Only needed with multiple Intel GPUs: see `intel_gpu_top -L`." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
-  <Config Name="Host root" Target="/rootfs" Default="/" Mode="ro,slave" Description="Host filesystem (read-only) for disk usage and container stats." Type="Path" Display="advanced" Required="true" Mask="false">/</Config>
+  <Config Name="Host /mnt" Target="/rootfs/mnt" Default="/mnt" Mode="ro,slave" Description="Array disks, pools and shares (read-only) for disk usage." Type="Path" Display="advanced" Required="true" Mask="false">/mnt</Config>
   <Config Name="Docker socket" Target="/var/run/docker.sock" Default="/var/run/docker.sock" Mode="ro" Description="Docker socket (read-only) for per-container stats." Type="Path" Display="advanced" Required="true" Mask="false">/var/run/docker.sock</Config>
   <Config Name="Host sys" Target="/sys" Default="/sys" Mode="ro" Description="Host /sys for container stats." Type="Path" Display="advanced" Required="true" Mask="false">/sys</Config>
   <Config Name="Docker data" Target="/var/lib/docker" Default="/var/lib/docker" Mode="ro" Description="Docker data (read-only) for container stats." Type="Path" Display="advanced" Required="true" Mask="false">/var/lib/docker</Config>

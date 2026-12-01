@@ -857,7 +857,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Top containers – CPU",
+      "title": "Disk usage history",
       "id": 83,
       "datasource": {
         "type": "prometheus",
@@ -868,6 +868,165 @@
         "w": 12,
         "x": 0,
         "y": 13
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (disk, fstype) (label_replace(100 * (1 - node_filesystem_avail_bytes{job=\"node\",mountpoint=~\"/mnt/[^/]+\",mountpoint!~\"/mnt/(user0?|remotes|addons|rootshare|disks)\"} / node_filesystem_size_bytes{job=\"node\",mountpoint=~\"/mnt/[^/]+\",mountpoint!~\"/mnt/(user0?|remotes|addons|rootshare|disks)\"}), \"disk\", \"$1\", \"mountpoint\", \"/mnt/(.*)\"))",
+          "legendFormat": "{{disk}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 80
+              },
+              {
+                "color": "red",
+                "value": 92
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "showLegend": true,
+          "sortBy": "Last *",
+          "sortDesc": true
+        }
+      },
+      "description": "Used % per disk/pool over time. Dashed lines: 80 % and 92 %."
+    },
+    {
+      "type": "timeseries",
+      "title": "Disk activity (read + write)",
+      "id": 84,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum by (device) (rate(node_disk_read_bytes_total{job=\"node\",device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[$__rate_interval]) + rate(node_disk_written_bytes_total{job=\"node\",device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[$__rate_interval])) * on(device) group_left(model_name) max by (device, model_name) (smartctl_device)) or (sum by (device) (rate(node_disk_read_bytes_total{job=\"node\",device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[$__rate_interval]) + rate(node_disk_written_bytes_total{job=\"node\",device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[$__rate_interval])) unless on(device) smartctl_device)",
+          "legendFormat": "{{device}} {{model_name}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "showLegend": true,
+          "sortBy": "Mean",
+          "sortDesc": true
+        }
+      },
+      "description": "Throughput per physical drive. Flat zero = idle or spun down."
+    },
+    {
+      "type": "timeseries",
+      "title": "Top containers – CPU",
+      "id": 85,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 21
       },
       "targets": [
         {
@@ -927,7 +1086,7 @@
     {
       "type": "timeseries",
       "title": "Top containers – memory",
-      "id": 84,
+      "id": 86,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -936,7 +1095,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 13
+        "y": 21
       },
       "targets": [
         {
@@ -995,16 +1154,16 @@
     {
       "type": "stat",
       "title": "Minecraft servers",
-      "id": 85,
+      "id": 87,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 7,
+        "h": 5,
         "w": 6,
         "x": 0,
-        "y": 21
+        "y": 29
       },
       "targets": [
         {
@@ -1012,9 +1171,11 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (server_port, server_version) (minecraft_status_healthy)",
+          "expr": "max by (server_port, server_version) (minecraft_status_healthy)",
           "legendFormat": ":{{server_port}}  {{server_version}}",
-          "refId": "A"
+          "refId": "A",
+          "instant": true,
+          "range": false
         }
       ],
       "fieldConfig": {
@@ -1071,24 +1232,24 @@
         "orientation": "horizontal",
         "wideLayout": true,
         "text": {
-          "titleSize": 14,
-          "valueSize": 28
+          "titleSize": 13,
+          "valueSize": 24
         }
       }
     },
     {
       "type": "stat",
       "title": "TPS",
-      "id": 86,
+      "id": 88,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 7,
+        "h": 5,
         "w": 5,
         "x": 6,
-        "y": 21
+        "y": 29
       },
       "targets": [
         {
@@ -1096,7 +1257,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (server_host, server_port) (clamp_max(rate(mc_server_tick_seconds_count[1m]), 20)) or sum by (server_host, server_port) (minecraft_tps)",
+          "expr": "max by (server_port) (sum by (server_host, server_port) (clamp_max(rate(mc_server_tick_seconds_count[1m]), 20)) or sum by (server_host, server_port) (minecraft_tps))",
           "legendFormat": ":{{server_port}}",
           "refId": "A"
         }
@@ -1144,8 +1305,8 @@
         "orientation": "horizontal",
         "wideLayout": true,
         "text": {
-          "titleSize": 14,
-          "valueSize": 28
+          "titleSize": 13,
+          "valueSize": 24
         }
       },
       "description": "Ticks per second (20 = perfect). From the metrics mod, or RCON as fallback."
@@ -1153,16 +1314,16 @@
     {
       "type": "stat",
       "title": "Players",
-      "id": 87,
+      "id": 89,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 7,
+        "h": 5,
         "w": 4,
         "x": 11,
-        "y": 21
+        "y": 29
       },
       "targets": [
         {
@@ -1170,7 +1331,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (server_host, server_port) (minecraft_status_players_online_count)",
+          "expr": "max by (server_port) (minecraft_status_players_online_count)",
           "legendFormat": ":{{server_port}}",
           "refId": "A"
         }
@@ -1210,24 +1371,24 @@
         "orientation": "horizontal",
         "wideLayout": true,
         "text": {
-          "titleSize": 14,
-          "valueSize": 28
+          "titleSize": 13,
+          "valueSize": 24
         }
       }
     },
     {
       "type": "stat",
       "title": "Memory",
-      "id": 88,
+      "id": 90,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 7,
+        "h": 5,
         "w": 5,
         "x": 15,
-        "y": 21
+        "y": 29
       },
       "targets": [
         {
@@ -1235,7 +1396,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (server_host, server_port) (minecraft_process_resident_memory_bytes)",
+          "expr": "max by (server_port) (minecraft_process_resident_memory_bytes)",
           "legendFormat": ":{{server_port}}",
           "refId": "A"
         }
@@ -1275,24 +1436,24 @@
         "orientation": "horizontal",
         "wideLayout": true,
         "text": {
-          "titleSize": 14,
-          "valueSize": 28
+          "titleSize": 13,
+          "valueSize": 24
         }
       }
     },
     {
       "type": "stat",
       "title": "CPU",
-      "id": 89,
+      "id": 91,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 7,
+        "h": 5,
         "w": 4,
         "x": 20,
-        "y": 21
+        "y": 29
       },
       "targets": [
         {
@@ -1300,7 +1461,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (server_host, server_port) (rate(minecraft_process_cpu_seconds_total[$__rate_interval]) * 100 / scalar(count(count by (cpu) (node_cpu_seconds_total{job=\"node\"}))))",
+          "expr": "max by (server_port) (rate(minecraft_process_cpu_seconds_total[$__rate_interval]) * 100 / scalar(count(count by (cpu) (node_cpu_seconds_total{job=\"node\"}))))",
           "legendFormat": ":{{server_port}}",
           "refId": "A"
         }
@@ -1348,11 +1509,384 @@
         "orientation": "horizontal",
         "wideLayout": true,
         "text": {
-          "titleSize": 14,
-          "valueSize": 28
+          "titleSize": 13,
+          "valueSize": 24
         }
       },
       "description": "% of the whole CPU used by each server's Java process."
+    },
+    {
+      "type": "timeseries",
+      "title": "TPS history",
+      "id": 92,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 34
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (server_port) (sum by (server_host, server_port) (clamp_max(rate(mc_server_tick_seconds_count[1m]), 20)) or sum by (server_host, server_port) (minecraft_tps))",
+          "legendFormat": ":{{server_port}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "min": 0,
+          "max": 21,
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 15
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "min"
+          ],
+          "showLegend": true,
+          "sortBy": "Mean",
+          "sortDesc": true
+        }
+      },
+      "description": "20 = perfect. Dashed line = 15 TPS."
+    },
+    {
+      "type": "timeseries",
+      "title": "Tick time (MSPT)",
+      "id": 93,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 6,
+        "y": 34
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (server_port) (1000 * sum by (server_host, server_port) (rate(mc_server_tick_seconds_sum[1m]) / rate(mc_server_tick_seconds_count[1m])) or 1000 * sum by (server_host, server_port) (minecraft_tick_time_seconds{stat=\"mean\"}))",
+          "legendFormat": ":{{server_port}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "showLegend": true,
+          "sortBy": "Mean",
+          "sortDesc": true
+        }
+      },
+      "description": "Milliseconds per tick. Above the dashed 50 ms line the server can't hold 20 TPS."
+    },
+    {
+      "type": "timeseries",
+      "title": "Players history",
+      "id": 94,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 4,
+        "x": 12,
+        "y": 34
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (server_port) (minecraft_status_players_online_count)",
+          "legendFormat": ":{{server_port}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "stepAfter",
+            "fillOpacity": 20,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Memory history",
+      "id": 95,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 4,
+        "x": 16,
+        "y": 34
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (server_port) (minecraft_process_resident_memory_bytes)",
+          "legendFormat": ":{{server_port}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU history",
+      "id": 96,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 4,
+        "x": 20,
+        "y": 34
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (server_port) (rate(minecraft_process_cpu_seconds_total[$__rate_interval]) * 100 / scalar(count(count by (cpu) (node_cpu_seconds_total{job=\"node\"}))))",
+          "legendFormat": ":{{server_port}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "showLegend": true,
+          "sortBy": "Mean",
+          "sortDesc": true
+        }
+      }
     }
   ]
 }

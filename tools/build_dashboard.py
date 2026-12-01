@@ -635,7 +635,28 @@ panels[-1]["options"].update({"textMode": "value_and_name", "colorMode": "backgr
 panels[-1]["fieldConfig"]["defaults"]["color"] = {"mode": "thresholds"}
 y[0] += 8
 
-# ---- row 3: containers
+# ---- row 3: disk history
+PHYS = 'job="node",device=~"sd[a-z]+|nvme[0-9]+n[0-9]+"'
+DISK_IO = (f'sum by (device) (rate(node_disk_read_bytes_total{{{PHYS}}}[$__rate_interval]) '
+           f'+ rate(node_disk_written_bytes_total{{{PHYS}}}[$__rate_interval]))')
+# add the drive model when SMART knows the device; keep the plain series otherwise
+DISK_IO_NAMED = (f'({DISK_IO} * on(device) group_left(model_name) max by (device, model_name) (smartctl_device)) '
+                 f'or ({DISK_IO} unless on(device) smartctl_device)')
+ts_panel("Disk usage history",
+         targets(tgt(disk(f'100 * (1 - node_filesystem_avail_bytes{{{REAL_FS}}} / node_filesystem_size_bytes{{{REAL_FS}}})'),
+                     "{{disk}}")),
+         0, 12, h=8, unit="percent", fill=8, mn=0, mx=100, legend_calcs=("lastNotNull", "max"), legend_place="right",
+         steps=[(None, "transparent"), (80, "#EAB839"), (92, "red")], threshold_style="dashed",
+         desc="Used % per disk/pool over time. Dashed lines: 80 % and 92 %.")
+panels[-1]["options"]["legend"]["sortBy"] = "Last *"
+panels[-1]["options"]["legend"]["sortDesc"] = True
+ts_panel("Disk activity (read + write)",
+         targets(tgt(DISK_IO_NAMED, "{{device}} {{model_name}}")),
+         12, 12, h=8, unit="Bps", fill=12, mn=0, legend_calcs=("mean", "max"), legend_place="right",
+         desc="Throughput per physical drive. Flat zero = idle or spun down.")
+y[0] += 8
+
+# ---- row 4: containers
 ts_panel("Top containers – CPU", targets(tgt(f'topk(8, {CT_CPU})', "{{name}}")),
          0, 12, h=8, unit="percent", fill=12, mn=0, legend_calcs=("mean", "max"), legend_place="right",
          desc="% of the whole CPU (all threads), same scale as the CPU gauge.")
@@ -645,28 +666,50 @@ panels[-1]["options"]["legend"]["sortBy"] = "Last *"
 panels[-1]["options"]["legend"]["sortDesc"] = True
 y[0] += 8
 
-# ---- row 4: Minecraft
+# ---- row 5: Minecraft tiles (keyed by port only, so renamed hosts/versions never show twice)
 MC = 'server_host=~".*"'
-def mc_tiles(title, expr, legend, x, w, **kw):
-    stat(title, targets(tgt(expr, legend)), x, w, h=7, **kw)
+BYP = 'max by (server_port)'
+
+
+def mc_tiles(title, expr, legend, x, w, instant=False, **kw):
+    stat(title, targets(tgt(expr, legend, instant=instant)), x, w, h=5, **kw)
     panels[-1]["options"].update({"textMode": "value_and_name", "orientation": "horizontal", "wideLayout": True,
-                                  "justifyMode": "auto", "text": {"titleSize": 14, "valueSize": 28}})
+                                  "justifyMode": "auto", "text": {"titleSize": 13, "valueSize": 24}})
 
 
-SBV = 'sum by (server_port, server_version)'
-mc_tiles("Minecraft servers", f'{SBV} (minecraft_status_healthy)', ":{{server_port}}  {{server_version}}", 0, 6,
+# status: instant query, so an old version label from earlier in the time range can't add a second tile
+mc_tiles("Minecraft servers", 'max by (server_port, server_version) (minecraft_status_healthy)',
+         ":{{server_port}}  {{server_version}}", 0, 6, instant=True,
          graph=False, color_mode="background", mappings=UPDOWN, steps=[(None, "red"), (1, "green")])
-mc_tiles("TPS", TPS_ANY, ":{{server_port}}", 6, 5, decimals=1,
+mc_tiles("TPS", f'{BYP} ({TPS_ANY})', ":{{server_port}}", 6, 5, decimals=1,
          steps=[(None, "red"), (15, "#EAB839"), (19, "green")])
 panels[-1]["description"] = "Ticks per second (20 = perfect). From the metrics mod, or RCON as fallback."
-mc_tiles("Players", f'{SBP} (minecraft_status_players_online_count)', ":{{server_port}}", 11, 4, decimals=0,
+mc_tiles("Players", f'{BYP} (minecraft_status_players_online_count)', ":{{server_port}}", 11, 4, decimals=0,
          steps=[(None, "blue")])
-mc_tiles("Memory", f'{SBP} (minecraft_process_resident_memory_bytes)', ":{{server_port}}", 15, 5, unit="bytes",
+mc_tiles("Memory", f'{BYP} (minecraft_process_resident_memory_bytes)', ":{{server_port}}", 15, 5, unit="bytes",
          decimals=1, steps=[(None, "purple")])
-mc_tiles("CPU", f'{SBP} ({MC_CPU})', ":{{server_port}}", 20, 4, unit="percent", decimals=0,
+mc_tiles("CPU", f'{BYP} ({MC_CPU})', ":{{server_port}}", 20, 4, unit="percent", decimals=0,
          steps=[(None, "green"), (50, "#EAB839"), (80, "red")])
 panels[-1]["description"] = "% of the whole CPU used by each server's Java process."
-y[0] += 7
+y[0] += 5
+
+# ---- row 6: Minecraft history
+ts_panel("TPS history", targets(tgt(f'{BYP} ({TPS_ANY})', ":{{server_port}}")),
+         0, 6, h=8, mn=0, mx=21, fill=12, legend_calcs=("mean", "min"), decimals=1,
+         steps=[(None, "transparent"), (15, "orange")], threshold_style="dashed",
+         desc="20 = perfect. Dashed line = 15 TPS.")
+ts_panel("Tick time (MSPT)", targets(tgt(f'{BYP} ({MSPT_ANY})', ":{{server_port}}")),
+         6, 6, h=8, unit="ms", mn=0, fill=12, legend_calcs=("mean", "max"),
+         steps=[(None, "transparent"), (50, "red")], threshold_style="dashed",
+         desc="Milliseconds per tick. Above the dashed 50 ms line the server can't hold 20 TPS.")
+ts_panel("Players history", targets(tgt(f'{BYP} (minecraft_status_players_online_count)', ":{{server_port}}")),
+         12, 4, h=8, mn=0, fill=20, legend_calcs=("lastNotNull", "max"), decimals=0)
+panels[-1]["fieldConfig"]["defaults"]["custom"]["lineInterpolation"] = "stepAfter"
+ts_panel("Memory history", targets(tgt(f'{BYP} (minecraft_process_resident_memory_bytes)', ":{{server_port}}")),
+         16, 4, h=8, unit="bytes", mn=0, fill=15, legend_calcs=("lastNotNull", "max"))
+ts_panel("CPU history", targets(tgt(f'{BYP} ({MC_CPU})', ":{{server_port}}")),
+         20, 4, h=8, unit="percent", mn=0, fill=12, legend_calcs=("mean", "max"))
+y[0] += 8
 
 save({
     "uid": "sanctorium-overview",

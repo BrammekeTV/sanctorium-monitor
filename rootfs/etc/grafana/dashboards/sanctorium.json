@@ -3894,7 +3894,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(10, sum by (name) (rate(container_cpu_usage_seconds_total{job=\"cadvisor\",name!=\"\"}[$__rate_interval])) * 100)",
+          "expr": "topk(10, sum by (name) (rate(container_cpu_usage_seconds_total{job=\"cadvisor\",name!=\"\"}[$__rate_interval])) * 100 / scalar(count(count by (cpu) (node_cpu_seconds_total{job=\"node\"}))))",
           "legendFormat": "{{name}}",
           "refId": "A"
         }
@@ -3942,7 +3942,7 @@
           "sortDesc": true
         }
       },
-      "description": "100% = one full core."
+      "description": "% of the whole CPU (all threads), same scale as the CPU gauge."
     },
     {
       "type": "stat",
@@ -4171,7 +4171,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (server_host, server_port, server_version) ((rate(minecraft_process_cpu_seconds_total[$__rate_interval]) * 100) + on(server_host, server_port) group_left(server_version) (0 * minecraft_status_healthy{server_host=~\"$mc_server\"}))",
+          "expr": "sum by (server_host, server_port, server_version) ((rate(minecraft_process_cpu_seconds_total[$__rate_interval]) * 100 / scalar(count(count by (cpu) (node_cpu_seconds_total{job=\"node\"})))) + on(server_host, server_port) group_left(server_version) (0 * minecraft_status_healthy{server_host=~\"$mc_server\"}))",
           "legendFormat": "__auto",
           "refId": "G",
           "instant": true,
@@ -4450,7 +4450,7 @@
         "cellHeight": "sm",
         "sortBy": []
       },
-      "description": "TPS/MSPT need RCON (MC_RCON). Memory/CPU come from each server's Java process. CPU 100% = one core."
+      "description": "TPS/MSPT need RCON (MC_RCON). Memory/CPU come from each server's Java process. CPU = % of the whole CPU."
     },
     {
       "type": "timeseries",
@@ -4835,7 +4835,7 @@
           "sortDesc": true
         }
       },
-      "description": "100% = one full core."
+      "description": "% of the whole CPU (all threads)."
     },
     {
       "type": "state-timeline",

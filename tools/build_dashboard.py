@@ -75,6 +75,10 @@ def gauge(title, ts, x, w, h=6, unit="percent", steps=None, mn=0, mx=100):
                                "showThresholdLabels": False, "showThresholdMarkers": True}})
 
 
+# per-process / per-container CPU as % of the WHOLE CPU (all threads), same scale as the CPU gauge
+CORES = 'scalar(count(count by (cpu) (node_cpu_seconds_total{job="node"})))'
+
+
 def ts_panel(title, ts, x, w, h=8, unit="none", stack=False, fill=18, mn=None, mx=None,
              overrides=None, desc=None, legend_calcs=("mean", "max", "lastNotNull"), legend="table",
              legend_place="bottom", decimals=None, steps=None, threshold_style=None, palette="palette-classic"):
@@ -382,9 +386,9 @@ y[0] += 8
 # ======================================================================= DOCKER
 row("Docker containers")
 ts_panel("Top containers by CPU",
-         targets(tgt('topk(10, sum by (name) (rate(container_cpu_usage_seconds_total{job="cadvisor",name!=""}[$__rate_interval])) * 100)',
+         targets(tgt(f'topk(10, sum by (name) (rate(container_cpu_usage_seconds_total{{job="cadvisor",name!=""}}[$__rate_interval])) * 100 / {CORES})',
                      "{{name}}")),
-         0, 12, unit="percent", fill=0, mn=0, desc="100% = one full core.")
+         0, 12, unit="percent", fill=0, mn=0, desc="% of the whole CPU (all threads), same scale as the CPU gauge.")
 stat("Running containers", targets(tgt('count(container_last_seen{job="cadvisor",name!=""})')), 12, 4, h=8,
      decimals=0)
 bargauge("Container memory", targets(tgt('topk(10, sum by (name) (container_memory_working_set_bytes{job="cadvisor",name!=""}))',
@@ -409,7 +413,7 @@ def sb(expr):
     return f'sum by (server_host, server_port, server_version) ({expr})'
 
 
-MC_CPU = 'rate(minecraft_process_cpu_seconds_total[$__rate_interval]) * 100'
+MC_CPU = f'rate(minecraft_process_cpu_seconds_total[$__rate_interval]) * 100 / {CORES}'
 # TPS/MSPT: prefer the server-side metrics mod (tick histogram), fall back to RCON `tick query`.
 SBP = 'sum by (server_host, server_port)'
 TPS_ANY = (f'{SBP} (clamp_max(rate(mc_server_tick_seconds_count[1m]), 20)) '
@@ -451,7 +455,7 @@ table("Servers",
                  ov("CPU", {"unit": "percent", "decimals": 0}),
                  ov("Uptime", {"unit": "s", "decimals": 0}),
                  ov("Ping", {"unit": "s", "decimals": 3})],
-      desc="TPS/MSPT need RCON (MC_RCON). Memory/CPU come from each server's Java process. CPU 100% = one core.")
+      desc="TPS/MSPT need RCON (MC_RCON). Memory/CPU come from each server's Java process. CPU = % of the whole CPU.")
 y[0] += 6
 ts_panel("TPS",
          targets(tgt(TPS_ANY, "{{server_host}}:{{server_port}}")),
@@ -477,7 +481,7 @@ ts_panel("Server memory (RSS)",
          desc="Memory used by each server's Java process. Dashed line = configured max heap.")
 ts_panel("Server CPU",
          targets(tgt(f'rate(minecraft_process_cpu_seconds_total{{{MC}}}[$__rate_interval]) * 100', "{{server_host}}:{{server_port}}")),
-         8, 8, h=7, unit="percent", mn=0, fill=5, legend_calcs=("mean", "max"), desc="100% = one full core.")
+         8, 8, h=7, unit="percent", mn=0, fill=5, legend_calcs=("mean", "max"), desc="% of the whole CPU (all threads).")
 panels.append({"type": "state-timeline", "title": "Uptime history", "id": nid(), "datasource": DS,
                "gridPos": {"h": 7, "w": 8, "x": 16, "y": y[0]},
                "targets": targets(tgt(f'minecraft_status_healthy{{{MC}}}', "{{server_host}}:{{server_port}}")),
@@ -581,7 +585,7 @@ ARRAY_PCT = ('100 * (1 - node_filesystem_avail_bytes{job="node",mountpoint="/mnt
              '/ node_filesystem_size_bytes{job="node",mountpoint="/mnt/user"})')
 DISK_TEMP = ('smartctl_device_temperature{temperature_type="current"} '
              '* on(device) group_left(model_name) smartctl_device')
-CT_CPU = 'sum by (name) (rate(container_cpu_usage_seconds_total{job="cadvisor",name!=""}[$__rate_interval])) * 100'
+CT_CPU = f'sum by (name) (rate(container_cpu_usage_seconds_total{{job="cadvisor",name!=""}}[$__rate_interval])) * 100 / {CORES}'
 CT_MEM = 'sum by (name) (container_memory_working_set_bytes{job="cadvisor",name!=""})'
 
 # ---- row 1: gauges + live network
@@ -619,31 +623,22 @@ def disk(expr):
     return f'max by (disk, fstype) (label_replace({expr}, "disk", "$1", "mountpoint", "/mnt/(.*)"))'
 
 
-table("Storage",
-      targets(tgt(disk(f'node_filesystem_size_bytes{{{REAL_FS}}}'), instant=True, fmt="table"),
-              tgt(disk(f'node_filesystem_avail_bytes{{{REAL_FS}}}'), instant=True, fmt="table"),
-              tgt(disk(f'100 * (1 - node_filesystem_avail_bytes{{{REAL_FS}}} / node_filesystem_size_bytes{{{REAL_FS}}})'),
-                  instant=True, fmt="table")),
-      16, 8, 8,
-      [{"id": "merge", "options": {}},
-       {"id": "organize", "options": {
-           "excludeByName": {"Time": True},
-           "indexByName": {"disk": 0, "fstype": 1, "Value #A": 2, "Value #B": 3, "Value #C": 4},
-           "renameByName": {"disk": "Disk", "fstype": "FS", "Value #A": "Size", "Value #B": "Free",
-                            "Value #C": "Used"}}}],
-      overrides=[ov("Disk", {"custom.width": 85}),
-                 ov("FS", {"custom.width": 50}),
-                 ov_regex("Size|Free", {"unit": "bytes", "decimals": 1, "custom.width": 82}),
-                 ov("Used", {"unit": "percent", "min": 0, "max": 100, "decimals": 0,
-                             "custom.cellOptions": {"type": "gauge", "mode": "gradient", "valueDisplayMode": "color"},
-                             "thresholds": thresholds([(None, "green"), (80, "yellow"), (92, "red")])})],
-      sort=[{"displayName": "Disk", "desc": False}])
+stat("Disks & pools – used",
+     targets(tgt(disk(f'100 * (1 - node_filesystem_avail_bytes{{{REAL_FS}}} / node_filesystem_size_bytes{{{REAL_FS}}})'),
+                 "{{disk}}")),
+     16, 8, h=8, unit="percent", decimals=0, color_mode="background",
+     steps=[(None, "green"), (80, "#EAB839"), (92, "red")],
+     desc="Used space per array disk and pool; the sparkline is the trend over the selected time range.")
+panels[-1]["options"].update({"textMode": "value_and_name", "colorMode": "background", "graphMode": "area",
+                              "orientation": "auto", "wideLayout": True, "justifyMode": "center",
+                              "text": {"titleSize": 14, "valueSize": 30}})
+panels[-1]["fieldConfig"]["defaults"]["color"] = {"mode": "thresholds"}
 y[0] += 8
 
 # ---- row 3: containers
 ts_panel("Top containers – CPU", targets(tgt(f'topk(8, {CT_CPU})', "{{name}}")),
          0, 12, h=8, unit="percent", fill=12, mn=0, legend_calcs=("mean", "max"), legend_place="right",
-         desc="100% = one core.")
+         desc="% of the whole CPU (all threads), same scale as the CPU gauge.")
 ts_panel("Top containers – memory", targets(tgt(f'topk(8, {CT_MEM})', "{{name}}")),
          12, 12, h=8, unit="bytes", fill=12, mn=0, legend_calcs=("lastNotNull", "max"), legend_place="right")
 panels[-1]["options"]["legend"]["sortBy"] = "Last *"
@@ -652,37 +647,25 @@ y[0] += 8
 
 # ---- row 4: Minecraft
 MC = 'server_host=~".*"'
-table("Minecraft servers",
-      targets(tgt(sb('minecraft_status_healthy'), instant=True, fmt="table"),
-              tgt(sb('minecraft_status_players_online_count'), instant=True, fmt="table"),
-              tgt(mcj(TPS_ANY), instant=True, fmt="table"),
-              tgt(mcj('minecraft_process_resident_memory_bytes'), instant=True, fmt="table"),
-              tgt(mcj(MC_CPU), instant=True, fmt="table")),
-      0, 12, 7,
-      [{"id": "merge", "options": {}},
-       {"id": "organize", "options": {
-           "excludeByName": {"Time": True, "server_host": True},
-           "indexByName": {"server_port": 0, "server_version": 1, "Value #A": 2, "Value #B": 3, "Value #C": 4,
-                           "Value #D": 5, "Value #E": 6},
-           "renameByName": {"server_port": "Port", "server_version": "Version", "Value #A": "Status",
-                            "Value #B": "Players", "Value #C": "TPS", "Value #D": "Memory", "Value #E": "CPU"}}}],
-      overrides=[ov("Status", {"mappings": UPDOWN, "custom.cellOptions": {"type": "color-background"},
-                               "custom.width": 70}),
-                 ov("Port", {"custom.width": 65}), ov("Version", {"custom.width": 110}),
-                 ov("Players", {"custom.width": 70}),
-                 ov("TPS", {"decimals": 1, "custom.cellOptions": {"type": "color-text"}, "custom.width": 60,
-                            "thresholds": thresholds([(None, "red"), (15, "yellow"), (19, "green")])}),
-                 ov("Memory", {"unit": "bytes"}),
-                 ov("CPU", {"unit": "percent", "decimals": 0})])
-ts_panel("Minecraft TPS", targets(tgt(TPS_ANY, ":{{server_port}}")),
-         12, 4, h=7, mn=0, mx=21, fill=15, legend="list", decimals=1,
-         steps=[(None, "transparent"), (15, "orange")], threshold_style="dashed")
-panels[-1]["description"] = "20 = perfect. Dashed line = 15 TPS (noticeable lag below it)."
-ts_panel("Minecraft memory", targets(tgt('minecraft_process_resident_memory_bytes', ":{{server_port}}")),
-         16, 4, h=7, unit="bytes", mn=0, fill=15, legend="list")
-ts_panel("Players online", targets(tgt('minecraft_status_players_online_count', ":{{server_port}}")),
-         20, 4, h=7, mn=0, fill=20, legend="list", decimals=0)
-panels[-1]["fieldConfig"]["defaults"]["custom"]["lineInterpolation"] = "stepAfter"
+def mc_tiles(title, expr, legend, x, w, **kw):
+    stat(title, targets(tgt(expr, legend)), x, w, h=7, **kw)
+    panels[-1]["options"].update({"textMode": "value_and_name", "orientation": "horizontal", "wideLayout": True,
+                                  "justifyMode": "auto", "text": {"titleSize": 14, "valueSize": 28}})
+
+
+SBV = 'sum by (server_port, server_version)'
+mc_tiles("Minecraft servers", f'{SBV} (minecraft_status_healthy)', ":{{server_port}}  {{server_version}}", 0, 6,
+         graph=False, color_mode="background", mappings=UPDOWN, steps=[(None, "red"), (1, "green")])
+mc_tiles("TPS", TPS_ANY, ":{{server_port}}", 6, 5, decimals=1,
+         steps=[(None, "red"), (15, "#EAB839"), (19, "green")])
+panels[-1]["description"] = "Ticks per second (20 = perfect). From the metrics mod, or RCON as fallback."
+mc_tiles("Players", f'{SBP} (minecraft_status_players_online_count)', ":{{server_port}}", 11, 4, decimals=0,
+         steps=[(None, "blue")])
+mc_tiles("Memory", f'{SBP} (minecraft_process_resident_memory_bytes)', ":{{server_port}}", 15, 5, unit="bytes",
+         decimals=1, steps=[(None, "purple")])
+mc_tiles("CPU", f'{SBP} ({MC_CPU})', ":{{server_port}}", 20, 4, unit="percent", decimals=0,
+         steps=[(None, "green"), (50, "#EAB839"), (80, "red")])
+panels[-1]["description"] = "% of the whole CPU used by each server's Java process."
 y[0] += 7
 
 save({

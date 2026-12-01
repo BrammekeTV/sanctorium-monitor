@@ -28,8 +28,8 @@ COPY --from=pihole     /app/pihole-exporter         /usr/local/bin/pihole-export
 COPY --from=mcmonitor  /mc-monitor                  /usr/local/bin/mc-monitor
 
 COPY rootfs/ /
-RUN chmod +x /usr/local/bin/sanctorium-start /usr/local/bin/intel-gpu-exporter \
- && sed -i 's/\r$//' /usr/local/bin/sanctorium-start /usr/local/bin/intel-gpu-exporter
+RUN chmod +x /usr/local/bin/sanctorium-start /usr/local/bin/intel-gpu-exporter /usr/local/bin/mc-extra-exporter \
+ && sed -i 's/\r$//' /usr/local/bin/sanctorium-start /usr/local/bin/intel-gpu-exporter /usr/local/bin/mc-extra-exporter
 
 ENV GRAFANA_PORT=3000 \
     PROMETHEUS_PORT=9090 \
@@ -39,7 +39,7 @@ ENV GRAFANA_PORT=3000 \
     HOST_ROOT=/rootfs \
     INTEL_GPU_DEVICE="" \
     PIHOLE_HOST="" PIHOLE_PORT=80 PIHOLE_PROTOCOL=http PIHOLE_PASSWORD="" \
-    MC_JAVA_SERVERS="" MC_BEDROCK_SERVERS=""
+    MC_JAVA_SERVERS="" MC_BEDROCK_SERVERS="" MC_RCON=""
 
 VOLUME ["/data"]
 EXPOSE 3000 9090

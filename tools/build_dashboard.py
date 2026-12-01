@@ -170,8 +170,8 @@ stat("Array used",
 stat("GPU", targets(tgt(GPU_BUSY)), 12, 2, unit="percent", steps=GYR, decimals=0,
      desc="Busiest engine of the Arc GPU.")
 stat("Net ↓ / ↑", targets(
-    tgt(f'sum(rate(node_network_receive_bytes_total{{{IFACE}}}[$__rate_interval]))', "↓"),
-    tgt(f'sum(rate(node_network_transmit_bytes_total{{{IFACE}}}[$__rate_interval]))', "↑")),
+    tgt(f'max(rate(node_network_receive_bytes_total{{{IFACE}}}[$__rate_interval]))', "↓"),
+    tgt(f'max(rate(node_network_transmit_bytes_total{{{IFACE}}}[$__rate_interval]))', "↑")),
      14, 4, unit="Bps", decimals=1, color_mode="none")
 stat("Pi-hole", targets(tgt('pihole_status', instant=True)), 18, 2, graph=False, color_mode="background",
      mappings=[{"type": "value", "options": {"0": {"text": "OFF", "color": "red", "index": 0},
@@ -329,13 +329,13 @@ y[0] += 8
 
 # ======================================================================= NETWORK
 row("Network")
-stat("Download now", targets(tgt(f'sum(rate(node_network_receive_bytes_total{{{IFACE}}}[$__rate_interval]))')),
+stat("Download now", targets(tgt(f'max(rate(node_network_receive_bytes_total{{{IFACE}}}[$__rate_interval]))')),
      0, 4, unit="Bps", decimals=1)
-stat("Upload now", targets(tgt(f'sum(rate(node_network_transmit_bytes_total{{{IFACE}}}[$__rate_interval]))')),
+stat("Upload now", targets(tgt(f'max(rate(node_network_transmit_bytes_total{{{IFACE}}}[$__rate_interval]))')),
      4, 4, unit="Bps", decimals=1)
-stat("Downloaded (range)", targets(tgt(f'sum(increase(node_network_receive_bytes_total{{{IFACE}}}[$__range]))', instant=True)),
+stat("Downloaded (range)", targets(tgt(f'max(increase(node_network_receive_bytes_total{{{IFACE}}}[$__range]))', instant=True)),
      8, 4, unit="bytes", graph=False, decimals=1)
-stat("Uploaded (range)", targets(tgt(f'sum(increase(node_network_transmit_bytes_total{{{IFACE}}}[$__range]))', instant=True)),
+stat("Uploaded (range)", targets(tgt(f'max(increase(node_network_transmit_bytes_total{{{IFACE}}}[$__range]))', instant=True)),
      12, 4, unit="bytes", graph=False, decimals=1)
 stat("Link speed", targets(tgt(f'node_network_speed_bytes{{{IFACE}}} * 8 > 0', "{{device}}", instant=True)),
      16, 4, unit="bps", graph=False)
@@ -430,55 +430,104 @@ y[0] += 8
 # ======================================================================= MINECRAFT
 row("Minecraft servers")
 MC = 'server_host=~"$mc_server"'
+
+
+def mcj(expr):
+    """Give extra-exporter series the same labels as mc-monitor's, so table rows merge per server."""
+    return sb(f'({expr}) + on(server_host, server_port) group_left(server_version) '
+              f'(0 * minecraft_status_healthy{{{MC}}})')
+
+
+def sb(expr):
+    """Same label set for every table query (different jobs otherwise split one server into several rows)."""
+    return f'sum by (server_host, server_port, server_version) ({expr})'
+
+
+MC_CPU = 'rate(minecraft_process_cpu_seconds_total[$__rate_interval]) * 100'
 table("Servers",
-      targets(tgt(f'minecraft_status_healthy{{{MC}}}', instant=True, fmt="table"),
-              tgt(f'minecraft_status_players_online_count{{{MC}}}', instant=True, fmt="table"),
-              tgt(f'minecraft_status_players_max_count{{{MC}}}', instant=True, fmt="table"),
-              tgt(f'minecraft_status_response_time_seconds{{{MC}}}', instant=True, fmt="table")),
-      0, 12, 8,
+      targets(tgt(sb(f'minecraft_status_healthy{{{MC}}}'), instant=True, fmt="table"),
+              tgt(sb(f'minecraft_status_players_online_count{{{MC}}}'), instant=True, fmt="table"),
+              tgt(sb(f'minecraft_status_players_max_count{{{MC}}}'), instant=True, fmt="table"),
+              tgt(mcj('minecraft_tps'), instant=True, fmt="table"),
+              tgt(mcj('minecraft_tick_time_seconds{stat="mean"}') .replace('{stat="mean"})', '{stat="mean"} * 1000)'),
+                  instant=True, fmt="table"),
+              tgt(mcj('minecraft_process_resident_memory_bytes'), instant=True, fmt="table"),
+              tgt(mcj(MC_CPU), instant=True, fmt="table"),
+              tgt(mcj('time() - minecraft_process_start_time_seconds'), instant=True, fmt="table"),
+              tgt(sb(f'minecraft_status_response_time_seconds{{{MC}}}'), instant=True, fmt="table")),
+      0, 24, 6,
       [{"id": "merge", "options": {}},
        {"id": "organize", "options": {
-           "excludeByName": {"Time": True, "__name__": True, "job": True, "instance": True},
-           "indexByName": {"server_host": 0, "server_port": 1, "server_edition": 2, "server_version": 3,
-                           "Value #A": 4, "Value #B": 5, "Value #C": 6, "Value #D": 7},
-           "renameByName": {"server_host": "Host", "server_port": "Port", "server_edition": "Edition",
-                            "server_version": "Version", "Value #A": "Status", "Value #B": "Online",
-                            "Value #C": "Max", "Value #D": "Ping"}}}],
+           "excludeByName": {"Time": True, "__name__": True, "job": True, "instance": True, "stat": True,
+                             "server_edition": True},
+           "indexByName": {"server_host": 0, "server_port": 1, "server_version": 2, "Value #A": 3, "Value #B": 4,
+                           "Value #C": 5, "Value #D": 6, "Value #E": 7, "Value #F": 8, "Value #G": 9,
+                           "Value #H": 10, "Value #I": 11},
+           "renameByName": {"server_host": "Host", "server_port": "Port", "server_version": "Version",
+                            "Value #A": "Status", "Value #B": "Players", "Value #C": "Max",
+                            "Value #D": "TPS", "Value #E": "MSPT", "Value #F": "Memory", "Value #G": "CPU",
+                            "Value #H": "Uptime", "Value #I": "Ping"}}}],
       overrides=[ov("Status", {"mappings": UPDOWN, "custom.cellOptions": {"type": "color-background"}}),
-                 ov("Ping", {"unit": "s", "decimals": 3})])
+                 ov("TPS", {"decimals": 1, "custom.cellOptions": {"type": "color-text"},
+                            "thresholds": thresholds([(None, "red"), (15, "yellow"), (19, "green")])}),
+                 ov("MSPT", {"unit": "ms", "decimals": 1, "custom.cellOptions": {"type": "color-text"},
+                             "thresholds": thresholds([(None, "green"), (40, "yellow"), (50, "red")])}),
+                 ov("Memory", {"unit": "bytes"}),
+                 ov("CPU", {"unit": "percent", "decimals": 0}),
+                 ov("Uptime", {"unit": "s", "decimals": 0}),
+                 ov("Ping", {"unit": "s", "decimals": 3})],
+      desc="TPS/MSPT need RCON (MC_RCON). Memory/CPU come from each server's Java process. CPU 100% = one core.")
+y[0] += 6
+ts_panel("TPS",
+         targets(tgt(f'minecraft_tps{{{MC}}}', "{{server_host}}:{{server_port}}")),
+         0, 8, h=7, mn=0, mx=20, fill=10, legend_calcs=("mean", "min", "lastNotNull"),
+         desc="Ticks per second (20 = perfect). Read over RCON with the vanilla `tick query` command.")
+panels[-1]["fieldConfig"]["defaults"]["decimals"] = 1
+ts_panel("Tick time (MSPT)",
+         targets(tgt(f'minecraft_tick_time_seconds{{{MC},stat="mean"}} * 1000', "{{server_host}}:{{server_port}} mean"),
+                 tgt(f'minecraft_tick_time_seconds{{{MC},stat="p95"}} * 1000', "{{server_host}}:{{server_port}} p95")),
+         8, 8, h=7, unit="ms", mn=0, fill=0, legend_calcs=("mean", "max"),
+         desc="Milliseconds per tick. Above 50 ms the server can't keep 20 TPS.")
 ts_panel("Players online",
          targets(tgt(f'minecraft_status_players_online_count{{{MC}}}', "{{server_host}}:{{server_port}}")),
-         12, 12, fill=15, mn=0, legend_calcs=("lastNotNull", "max"),
-         overrides=[])
+         16, 8, h=7, fill=15, mn=0, legend_calcs=("lastNotNull", "max"))
 panels[-1]["fieldConfig"]["defaults"]["decimals"] = 0
-panels[-1]["fieldConfig"]["defaults"]["custom"]["drawStyle"] = "line"
 panels[-1]["fieldConfig"]["defaults"]["custom"]["lineInterpolation"] = "stepAfter"
-y[0] += 8
+y[0] += 7
+ts_panel("Server memory (RSS)",
+         targets(tgt(f'minecraft_process_resident_memory_bytes{{{MC}}}', "{{server_host}}:{{server_port}}"),
+                 tgt(f'minecraft_process_max_heap_bytes{{{MC}}}', "{{server_host}}:{{server_port}} -Xmx")),
+         0, 8, h=7, unit="bytes", mn=0, fill=10, legend_calcs=("lastNotNull", "max"),
+         overrides=[ov_regex(".*-Xmx", {"custom.lineStyle": {"fill": "dash", "dash": [6, 6]}, "custom.fillOpacity": 0})],
+         desc="Memory used by each server's Java process. Dashed line = configured max heap.")
+ts_panel("Server CPU",
+         targets(tgt(f'rate(minecraft_process_cpu_seconds_total{{{MC}}}[$__rate_interval]) * 100', "{{server_host}}:{{server_port}}")),
+         8, 8, h=7, unit="percent", mn=0, fill=5, legend_calcs=("mean", "max"), desc="100% = one full core.")
 panels.append({"type": "state-timeline", "title": "Uptime history", "id": nid(), "datasource": DS,
-               "gridPos": {"h": 6, "w": 12, "x": 0, "y": y[0]},
+               "gridPos": {"h": 7, "w": 8, "x": 16, "y": y[0]},
                "targets": targets(tgt(f'minecraft_status_healthy{{{MC}}}', "{{server_host}}:{{server_port}}")),
                "fieldConfig": {"defaults": {"mappings": UPDOWN, "color": {"mode": "thresholds"},
                                             "thresholds": thresholds([(None, "red"), (1, "green")])},
                                "overrides": []},
                "options": {"showValue": "never", "mergeValues": True, "rowHeight": 0.8,
                            "legend": {"showLegend": False}}})
-ts_panel("Ping / response time",
-         targets(tgt(f'minecraft_status_response_time_seconds{{{MC}}}', "{{server_host}}:{{server_port}}")),
-         12, 6, h=6, unit="s", fill=0, legend_calcs=("mean", "max"))
-ts_panel("Minecraft containers – CPU",
-         targets(tgt('sum by (name) (rate(container_cpu_usage_seconds_total{job="cadvisor",name=~"$mc_containers",name!="mc-monitor"}[$__rate_interval])) * 100',
-                     "{{name}}")),
-         18, 6, h=6, unit="percent", fill=0, mn=0, legend_calcs=("mean", "max"),
-         desc="Container names matched by the 'MC containers' regex at the top of the dashboard.")
-y[0] += 6
-ts_panel("Minecraft containers – memory",
-         targets(tgt('sum by (name) (container_memory_working_set_bytes{job="cadvisor",name=~"$mc_containers",name!="mc-monitor"})', "{{name}}")),
-         0, 24, h=7, unit="bytes", fill=10, mn=0, legend_calcs=("lastNotNull", "max"))
 y[0] += 7
 
-dashboard = {
+
+def save(dashboard, name):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "rootfs", "etc", "grafana", "dashboards", name)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(dashboard, f, indent=2, ensure_ascii=False)
+    print(f"{name}: {len(dashboard['panels'])} panels")
+
+
+ANNOT = {"list": [{"builtIn": 1, "datasource": {"type": "grafana", "uid": "-- Grafana --"},
+                   "enable": True, "hide": True, "iconColor": "rgba(0, 211, 255, 1)",
+                   "name": "Annotations & Alerts", "type": "dashboard"}]}
+
+save({
     "uid": "sanctorium",
-    "title": "Sanctorium",
+    "title": "Sanctorium – Details",
     "tags": ["unraid", "homelab", "pihole", "minecraft", "intel-arc"],
     "timezone": "browser",
     "editable": True,
@@ -487,6 +536,7 @@ dashboard = {
     "schemaVersion": 39,
     "time": {"from": "now-6h", "to": "now"},
     "timepicker": {"refresh_intervals": ["10s", "30s", "1m", "5m", "15m"]},
+    "links": [{"title": "Overview", "type": "link", "icon": "dashboard", "url": "/d/sanctorium-overview"}],
     "templating": {"list": [
         {"name": "iface", "label": "Network interface", "type": "query", "datasource": DS,
          "query": {"query": 'label_values(node_network_receive_bytes_total{job="node"}, device)', "refId": "iface"},
@@ -499,18 +549,107 @@ dashboard = {
          "definition": "label_values(minecraft_status_healthy, server_host)",
          "refresh": 2, "includeAll": True, "multi": True, "allValue": ".*",
          "current": {"selected": True, "text": ["All"], "value": ["$__all"]}, "sort": 1},
-        {"name": "mc_containers", "label": "MC containers (regex)", "type": "textbox",
-         "query": "(?i).*(minecraft|mc|paper|crafty|purpur|forge|fabric).*",
-         "current": {"text": "(?i).*(minecraft|mc|paper|crafty|purpur|forge|fabric).*",
-                     "value": "(?i).*(minecraft|mc|paper|crafty|purpur|forge|fabric).*"}},
     ]},
-    "annotations": {"list": [{"builtIn": 1, "datasource": {"type": "grafana", "uid": "-- Grafana --"},
-                              "enable": True, "hide": True, "iconColor": "rgba(0, 211, 255, 1)",
-                              "name": "Annotations & Alerts", "type": "dashboard"}]},
-    "panels": panels,
-}
+    "annotations": ANNOT,
+    "panels": list(panels),
+}, "sanctorium.json")
 
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "rootfs", "etc", "grafana", "dashboards", "sanctorium.json")
-with open(out, "w", encoding="utf-8") as f:
-    json.dump(dashboard, f, indent=2, ensure_ascii=False)
-print(f"{len(panels)} panels written")
+# ======================================================================= AT-A-GLANCE OVERVIEW
+panels.clear()
+y[0] = 0
+# Unraid shows the same traffic on eth0, bond0 and br0 – take the busiest instead of adding them up.
+NET_RX = 'max(rate(node_network_receive_bytes_total{job="node",device=~"br[0-9]+|bond[0-9]+|eth[0-9]+"}[$__rate_interval]))'
+NET_TX = 'max(rate(node_network_transmit_bytes_total{job="node",device=~"br[0-9]+|bond[0-9]+|eth[0-9]+"}[$__rate_interval]))'
+CPU_TEMP = ('max(node_hwmon_temp_celsius{job="node"} * on(chip) group_left(chip_name) '
+            'node_hwmon_chip_names{job="node",chip_name="k10temp"})')
+
+stat("CPU", targets(tgt(CPU_PCT)), 0, 3, unit="percent", steps=GYR, decimals=0)
+stat("CPU temp", targets(tgt(CPU_TEMP)), 3, 3, unit="celsius", steps=TEMP, decimals=0)
+stat("RAM", targets(tgt(MEM_PCT)), 6, 3, unit="percent", steps=GYR, decimals=0)
+stat("GPU", targets(tgt(GPU_BUSY)), 9, 3, unit="percent", steps=GYR, decimals=0, desc="Busiest Arc engine.")
+stat("GPU power", targets(tgt('igpu_power_gpu')), 12, 3, unit="watt", decimals=0, color_mode="none")
+stat("Array used",
+     targets(tgt('100 * (1 - node_filesystem_avail_bytes{job="node",mountpoint="/mnt/user"} '
+                 '/ node_filesystem_size_bytes{job="node",mountpoint="/mnt/user"})')),
+     15, 3, unit="percent", steps=[(None, "green"), (80, "yellow"), (92, "red")], decimals=1, graph=False)
+stat("Download", targets(tgt(NET_RX)), 18, 3, unit="Bps", decimals=1, color_mode="none")
+stat("Upload", targets(tgt(NET_TX)), 21, 3, unit="Bps", decimals=1, color_mode="none")
+y[0] += 4
+
+bargauge("Disks & pools", targets(tgt(f'100 * (1 - node_filesystem_avail_bytes{{{REAL_FS}}} / node_filesystem_size_bytes{{{REAL_FS}}})',
+                                      "{{mountpoint}}", instant=True)),
+         0, 7, h=8, steps=[(None, "green"), (80, "yellow"), (92, "red")])
+bargauge("Disk temps", targets(tgt('smartctl_device_temperature{temperature_type="current"}', "{{device}}", instant=True)),
+         7, 5, h=8, unit="celsius", steps=DISKTEMP, mn=20, mx=60)
+bargauge("Top containers – CPU",
+         targets(tgt('topk(6, sum by (name) (rate(container_cpu_usage_seconds_total{job="cadvisor",name!=""}[$__rate_interval])) * 100)',
+                     "{{name}}", instant=True)),
+         12, 6, h=8, mx=None, steps=[(None, "blue")], desc="100% = one core.")
+panels[-1]["fieldConfig"]["defaults"].pop("max")
+bargauge("Top containers – memory",
+         targets(tgt('topk(6, sum by (name) (container_memory_working_set_bytes{job="cadvisor",name!=""}))',
+                     "{{name}}", instant=True)),
+         18, 6, h=8, unit="bytes", mx=None, steps=[(None, "purple")])
+panels[-1]["fieldConfig"]["defaults"].pop("max")
+y[0] += 8
+
+MC = 'server_host=~".*"'
+table("Minecraft",
+      targets(tgt(sb('minecraft_status_healthy'), instant=True, fmt="table"),
+              tgt(sb('minecraft_status_players_online_count'), instant=True, fmt="table"),
+              tgt(mcj('minecraft_tps'), instant=True, fmt="table"),
+              tgt(mcj('minecraft_process_resident_memory_bytes'), instant=True, fmt="table"),
+              tgt(mcj(MC_CPU), instant=True, fmt="table")),
+      0, 14, 7,
+      [{"id": "merge", "options": {}},
+       {"id": "organize", "options": {
+           "excludeByName": {"Time": True, "__name__": True, "job": True, "instance": True, "server_host": True,
+                             "server_edition": True},
+           "indexByName": {"server_port": 0, "server_version": 1, "Value #A": 2, "Value #B": 3, "Value #C": 4,
+                           "Value #D": 5, "Value #E": 6},
+           "renameByName": {"server_port": "Server (port)", "server_version": "Version", "Value #A": "Status",
+                            "Value #B": "Players", "Value #C": "TPS", "Value #D": "Memory", "Value #E": "CPU"}}}],
+      overrides=[ov("Status", {"mappings": UPDOWN, "custom.cellOptions": {"type": "color-background"}}),
+                 ov("TPS", {"decimals": 1, "custom.cellOptions": {"type": "color-text"},
+                            "thresholds": thresholds([(None, "red"), (15, "yellow"), (19, "green")])}),
+                 ov("Memory", {"unit": "bytes"}),
+                 ov("CPU", {"unit": "percent", "decimals": 0})])
+stat("DNS queries today", targets(tgt('pihole_dns_queries_today')), 14, 4, decimals=0, graph=False)
+stat("Blocked", targets(tgt('pihole_ads_percentage_today')), 18, 3, unit="percent", decimals=1,
+     steps=[(None, "orange")], graph=False)
+stat("Pi-hole", targets(tgt('pihole_status', instant=True)), 21, 3, graph=False, color_mode="background",
+     mappings=[{"type": "value", "options": {"0": {"text": "OFF", "color": "red", "index": 0},
+                                             "1": {"text": "ON", "color": "green", "index": 1}}},
+               {"type": "special", "options": {"match": "null", "result": {"text": "N/A", "color": "red", "index": 2}}}])
+y[0] += 4
+stat("Ads blocked today", targets(tgt('pihole_ads_blocked_today')), 14, 4, h=3, decimals=0, graph=False,
+     steps=[(None, "red")])
+stat("Clients", targets(tgt('pihole_unique_clients')), 18, 3, h=3, decimals=0, graph=False, steps=[(None, "blue")])
+stat("Uptime", targets(tgt('time() - node_boot_time_seconds{job="node"}', instant=True)), 21, 3, h=3,
+     unit="s", graph=False, decimals=0, color_mode="none")
+y[0] += 3
+
+ts_panel("CPU · RAM · GPU",
+         targets(tgt(CPU_PCT, "CPU"), tgt(MEM_PCT, "RAM"), tgt(GPU_BUSY, "GPU")),
+         0, 12, h=8, unit="percent", mn=0, mx=100, fill=8, legend_calcs=("mean", "max"))
+ts_panel("Network",
+         targets(tgt(NET_RX, "download"), tgt(f'-{NET_TX}', "upload")),
+         12, 12, h=8, unit="Bps", fill=15, legend_calcs=("mean", "max"))
+y[0] += 8
+
+save({
+    "uid": "sanctorium-overview",
+    "title": "Sanctorium – Overview",
+    "tags": ["unraid", "homelab", "overview"],
+    "timezone": "browser",
+    "editable": True,
+    "graphTooltip": 1,
+    "refresh": "10s",
+    "schemaVersion": 39,
+    "time": {"from": "now-3h", "to": "now"},
+    "timepicker": {"refresh_intervals": ["5s", "10s", "30s", "1m", "5m"]},
+    "links": [{"title": "Details", "type": "link", "icon": "dashboard", "url": "/d/sanctorium"}],
+    "templating": {"list": []},
+    "annotations": ANNOT,
+    "panels": list(panels),
+}, "overview.json")

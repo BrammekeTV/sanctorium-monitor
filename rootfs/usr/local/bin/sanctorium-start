@@ -3,12 +3,12 @@
 set -euo pipefail
 
 # internal exporter ports (bound to 127.0.0.1 where the exporter allows it)
-P_NODE=39100 P_CADVISOR=39101 P_SMART=39102 P_IGPU=39103 P_PIHOLE=39104 P_MC=39105
+P_NODE=39100 P_CADVISOR=39101 P_SMART=39102 P_IGPU=39103 P_PIHOLE=39104 P_MC=39105 P_MCX=39106
 # Unraid passes empty strings for blank template fields, so re-apply defaults
 : "${GRAFANA_PORT:=3000}" "${PROMETHEUS_PORT:=9090}" "${PROMETHEUS_RETENTION:=30d}"
 : "${GRAFANA_ADMIN_USER:=admin}" "${GRAFANA_ADMIN_PASSWORD:=changeme}"
 : "${PIHOLE_HOST:=}" "${PIHOLE_PORT:=80}" "${PIHOLE_PROTOCOL:=http}" "${PIHOLE_PASSWORD:=}"
-: "${MC_JAVA_SERVERS:=}" "${MC_BEDROCK_SERVERS:=}" "${INTEL_GPU_DEVICE:=}"
+: "${MC_JAVA_SERVERS:=}" "${MC_BEDROCK_SERVERS:=}" "${MC_RCON:=}" "${INTEL_GPU_DEVICE:=}"
 export PIHOLE_PASSWORD INTEL_GPU_DEVICE
 ROOT="${HOST_ROOT:-/rootfs}"
 # Only the host's /mnt needs to be mounted (at /rootfs/mnt): mount points are read from the host's
@@ -64,7 +64,7 @@ export GF_SERVER_HTTP_PORT="${GRAFANA_PORT}" \
   GF_PATHS_PROVISIONING=/etc/grafana/provisioning \
   GF_SECURITY_ADMIN_USER="${GRAFANA_ADMIN_USER}" GF_SECURITY_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD}" \
   GF_USERS_ALLOW_SIGN_UP=false GF_ANALYTICS_REPORTING_ENABLED=false GF_ANALYTICS_CHECK_FOR_UPDATES=false \
-  GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/sanctorium.json \
+  GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/overview.json \
   PROMETHEUS_PORT
 prog grafana /usr/share/grafana/bin/grafana server --homepath=/usr/share/grafana --config=/etc/grafana/grafana.ini
 
@@ -75,13 +75,17 @@ prog node_exporter /usr/local/bin/node_exporter --web.listen-address=127.0.0.1:$
   "--collector.netdev.device-exclude=^(veth.*|lo|docker.*|br-.*|virbr.*|vnet.*|shim-.*)\$"
 job node "127.0.0.1:${P_NODE}" unraid
 
-DOCKER_SOCK=""
-for s in /var/run/docker.sock "${ROOT%/}/var/run/docker.sock" "${ROOT%/}/run/docker.sock"; do
-  [ -S "$s" ] && { DOCKER_SOCK=$s; break; }
-done
+# Host /var/run is mounted at /hostrun (template); /var/run/docker.sock kept for older templates.
+first_sock() { for s in "$@"; do [ -S "$s" ] && { echo "$s"; return; }; done; }
+DOCKER_SOCK=$(first_sock /hostrun/docker.sock /var/run/docker.sock "${ROOT%/}/var/run/docker.sock")
+# cAdvisor's Docker support also needs containerd (Unraid: dockerd-managed containerd under /var/run/docker)
+CONTAINERD_SOCK=$(first_sock /hostrun/containerd/containerd.sock /hostrun/docker/containerd/containerd.sock \
+  /run/containerd/containerd.sock /var/run/docker/containerd/containerd.sock)
 if [ -n "$DOCKER_SOCK" ]; then
+  [ -n "$CONTAINERD_SOCK" ] || echo "WARN: containerd socket not found – mount host /var/run at /hostrun for container stats"
   prog cadvisor /usr/local/bin/cadvisor -logtostderr -listen_ip=127.0.0.1 -port=${P_CADVISOR} \
-    -docker=unix://${DOCKER_SOCK} -docker_only=true -housekeeping_interval=15s -store_container_labels=false \
+    -docker=unix://${DOCKER_SOCK} ${CONTAINERD_SOCK:+-containerd=${CONTAINERD_SOCK}} \
+    -docker_only=true -housekeeping_interval=15s -store_container_labels=false \
     -disable_metrics=disk,diskIO,tcp,udp,percpu,sched,process,hugetlb,referenced_memory,cpu_topology,resctrl
   job cadvisor "127.0.0.1:${P_CADVISOR}" unraid
 else
@@ -100,8 +104,20 @@ if ls /dev/dri/card* >/dev/null 2>&1; then
 else
   echo "INFO: /dev/dri not present – GPU stats disabled (add --device=/dev/dri or run privileged)"
 fi
+# report which GPU sensors the kernel exposes (temperature/fan panels depend on this)
+for h in /sys/class/hwmon/hwmon*; do
+  n=$(cat "$h/name" 2>/dev/null || true)
+  case "$n" in i915|xe)
+    echo "INFO: GPU hwmon '$n' ($h) exposes: $(cd "$h" && ls | grep -E '^(temp|fan|power|energy|in)[0-9]+_input$' | tr '\n' ' ')"
+    ls "$h" | grep -qE '^temp[0-9]+_input$' || echo "INFO: the $n driver exposes no GPU temperature on this kernel – GPU temp panel will stay empty"
+  esac
+done
 
 if [ -n "${PIHOLE_HOST}" ]; then
+  if ! timeout 3 bash -c "</dev/tcp/${PIHOLE_HOST}/${PIHOLE_PORT}" 2>/dev/null; then
+    echo "WARN: cannot reach Pi-hole at ${PIHOLE_HOST}:${PIHOLE_PORT} from the Unraid host."
+    echo "WARN: if Pi-hole runs on Unraid with its own IP (br0), enable Settings > Docker > 'Host access to custom networks'."
+  fi
   prog pihole_exporter /usr/local/bin/pihole-exporter -pihole_hostname "${PIHOLE_HOST}" \
     -pihole_port "${PIHOLE_PORT}" -pihole_protocol "${PIHOLE_PROTOCOL}" -bind_addr 127.0.0.1 -port ${P_PIHOLE}
   # PIHOLE_PASSWORD is read from the environment, so it never shows up in `ps`
@@ -112,6 +128,13 @@ if [ -n "${MC_JAVA_SERVERS}${MC_BEDROCK_SERVERS}" ]; then
   export EXPORT_SERVERS="${MC_JAVA_SERVERS}" EXPORT_BEDROCK_SERVERS="${MC_BEDROCK_SERVERS}" EXPORT_PORT=${P_MC}
   prog mc_monitor /usr/local/bin/mc-monitor export-for-prometheus
   job minecraft "127.0.0.1:${P_MC}" minecraft
+fi
+if [ -n "${MC_JAVA_SERVERS}" ]; then
+  # per-server memory/CPU (via the java process on each game port) + TPS over RCON (MC_RCON)
+  export MC_RCON
+  prog mc_extra_exporter /usr/local/bin/mc-extra-exporter --port ${P_MCX}
+  job minecraft_extra "127.0.0.1:${P_MCX}" minecraft "    scrape_timeout: 12s
+"
 fi
 
 echo "Sanctorium monitor: Grafana on :${GRAFANA_PORT}, Prometheus on :${PROMETHEUS_PORT}"

@@ -1,6 +1,6 @@
 # Sanctorium monitor – Grafana + Prometheus + exporters for Unraid.
 #
-# Unraid: Docker tab -> Compose -> Add New Stack -> "Edit Stack" -> Compose File: paste this file,
+# Unraid (Compose Manager Plus plugin): Docker tab -> Compose -> Add New Stack -> "Edit Stack" -> Compose File: paste this file,
 # ENV File: paste .env.example and fill it in -> Save -> Compose Up.
 # Everything is stored in /mnt/user/appdata/sanctorium-monitor (change APPDATA to move it).
 

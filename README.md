@@ -25,7 +25,7 @@ Docker containers, Pi-hole and Minecraft servers. One stack, set up from the Unr
 
 ## Install on Unraid
 
-1. **Apps** → install **Docker Compose Manager** and **Intel GPU TOP**.
+1. **Apps** → install **Compose Manager Plus** (search "Compose Manager Plus"; the old "Docker Compose Manager" is deprecated) and **Intel GPU TOP**.
    Check the GPU in the terminal: `intel_gpu_top -L` should list the Arc.
 2. **Docker** tab → scroll to **Compose** → **Add New Stack** → name it `sanctorium-monitor`.
 3. Click the stack's gear → **Edit Stack**:

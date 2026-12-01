@@ -1,0 +1,116 @@
+#!/bin/bash
+# Generates Prometheus + supervisord config from env vars, then runs everything under supervisord.
+set -euo pipefail
+
+# internal exporter ports (bound to 127.0.0.1 where the exporter allows it)
+P_NODE=39100 P_CADVISOR=39101 P_SMART=39102 P_IGPU=39103 P_PIHOLE=39104 P_MC=39105
+# Unraid passes empty strings for blank template fields, so re-apply defaults
+: "${GRAFANA_PORT:=3000}" "${PROMETHEUS_PORT:=9090}" "${PROMETHEUS_RETENTION:=30d}"
+: "${GRAFANA_ADMIN_USER:=admin}" "${GRAFANA_ADMIN_PASSWORD:=changeme}"
+: "${PIHOLE_HOST:=}" "${PIHOLE_PORT:=80}" "${PIHOLE_PROTOCOL:=http}" "${PIHOLE_PASSWORD:=}"
+: "${MC_JAVA_SERVERS:=}" "${MC_BEDROCK_SERVERS:=}" "${INTEL_GPU_DEVICE:=}"
+export PIHOLE_PASSWORD INTEL_GPU_DEVICE
+ROOT="${HOST_ROOT:-/rootfs}"
+[ -d "$ROOT/proc" ] || { echo "WARN: host / not mounted at $ROOT – using container root"; ROOT=/; }
+
+mkdir -p /data/grafana/plugins /data/prometheus /var/log/sanctorium /etc/sanctorium
+PROM=/etc/sanctorium/prometheus.yml
+SUP=/etc/sanctorium/supervisord.conf
+
+job() { # name target [extra yaml lines]
+  printf '  - job_name: %s\n%s    static_configs:\n      - targets: ["%s"]\n        labels:\n          instance: %s\n' \
+    "$1" "${4:-}" "$2" "$3" >> "$PROM"
+}
+prog() { # name command...
+  local name=$1; shift
+  cat >> "$SUP" <<EOT
+
+[program:$name]
+command=$*
+autorestart=true
+startretries=1000
+stdout_logfile=/dev/stdout
+stdout_logfile_maxbytes=0
+redirect_stderr=true
+EOT
+}
+
+cat > "$PROM" <<EOT
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+scrape_configs:
+EOT
+cat > "$SUP" <<EOT
+[supervisord]
+nodaemon=true
+user=root
+logfile=/dev/null
+logfile_maxbytes=0
+pidfile=/tmp/supervisord.pid
+EOT
+
+# --- always on
+prog prometheus /usr/local/bin/prometheus \
+  --config.file=$PROM --storage.tsdb.path=/data/prometheus \
+  --storage.tsdb.retention.time=${PROMETHEUS_RETENTION} \
+  --web.listen-address=:${PROMETHEUS_PORT} --web.enable-lifecycle
+job prometheus "127.0.0.1:${PROMETHEUS_PORT}" unraid
+
+export GF_SERVER_HTTP_PORT="${GRAFANA_PORT}" \
+  GF_PATHS_DATA=/data/grafana GF_PATHS_PLUGINS=/data/grafana/plugins GF_PATHS_LOGS=/var/log/sanctorium \
+  GF_PATHS_PROVISIONING=/etc/grafana/provisioning \
+  GF_SECURITY_ADMIN_USER="${GRAFANA_ADMIN_USER}" GF_SECURITY_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD}" \
+  GF_USERS_ALLOW_SIGN_UP=false GF_ANALYTICS_REPORTING_ENABLED=false GF_ANALYTICS_CHECK_FOR_UPDATES=false \
+  GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/sanctorium.json \
+  PROMETHEUS_PORT
+prog grafana /usr/share/grafana/bin/grafana server --homepath=/usr/share/grafana --config=/etc/grafana/grafana.ini
+
+prog node_exporter /usr/local/bin/node_exporter --web.listen-address=127.0.0.1:${P_NODE} \
+  --path.rootfs=${ROOT} \
+  "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|etc|boot|var/lib/docker/.+|var/lib/containers/.+|rootfs/.+)(\$|/)" \
+  "--collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|tmpfs|rootfs)\$" \
+  "--collector.netdev.device-exclude=^(veth.*|lo|docker.*|br-.*|virbr.*|vnet.*|shim-.*)\$"
+job node "127.0.0.1:${P_NODE}" unraid
+
+DOCKER_SOCK=""
+for s in /var/run/docker.sock "${ROOT%/}/var/run/docker.sock" "${ROOT%/}/run/docker.sock"; do
+  [ -S "$s" ] && { DOCKER_SOCK=$s; break; }
+done
+if [ -n "$DOCKER_SOCK" ]; then
+  prog cadvisor /usr/local/bin/cadvisor -logtostderr -listen_ip=127.0.0.1 -port=${P_CADVISOR} \
+    -docker=unix://${DOCKER_SOCK} -docker_only=true -housekeeping_interval=15s -store_container_labels=false \
+    -disable_metrics=disk,diskIO,tcp,udp,percpu,sched,process,hugetlb,referenced_memory,cpu_topology,resctrl
+  job cadvisor "127.0.0.1:${P_CADVISOR}" unraid
+else
+  echo "INFO: no docker socket found – per-container stats disabled"
+fi
+
+prog smartctl_exporter /usr/local/bin/smartctl_exporter --web.listen-address=127.0.0.1:${P_SMART} \
+  --smartctl.path=/usr/sbin/smartctl --smartctl.powermode-check=standby --smartctl.interval=120s
+job smartctl "127.0.0.1:${P_SMART}" unraid "    scrape_interval: 60s
+    scrape_timeout: 50s
+"
+
+if ls /dev/dri/card* >/dev/null 2>&1; then
+  prog intel_gpu_exporter /usr/local/bin/intel-gpu-exporter --port ${P_IGPU}
+  job intel_gpu "127.0.0.1:${P_IGPU}" unraid
+else
+  echo "INFO: /dev/dri not present – GPU stats disabled (add --device=/dev/dri or run privileged)"
+fi
+
+if [ -n "${PIHOLE_HOST}" ]; then
+  prog pihole_exporter /usr/local/bin/pihole-exporter -pihole_hostname "${PIHOLE_HOST}" \
+    -pihole_port "${PIHOLE_PORT}" -pihole_protocol "${PIHOLE_PROTOCOL}" -bind_addr 127.0.0.1 -port ${P_PIHOLE}
+  # PIHOLE_PASSWORD is read from the environment, so it never shows up in `ps`
+  job pihole "127.0.0.1:${P_PIHOLE}" pihole
+fi
+
+if [ -n "${MC_JAVA_SERVERS}${MC_BEDROCK_SERVERS}" ]; then
+  export EXPORT_SERVERS="${MC_JAVA_SERVERS}" EXPORT_BEDROCK_SERVERS="${MC_BEDROCK_SERVERS}" EXPORT_PORT=${P_MC}
+  prog mc_monitor /usr/local/bin/mc-monitor export-for-prometheus
+  job minecraft "127.0.0.1:${P_MC}" minecraft
+fi
+
+echo "Sanctorium monitor: Grafana on :${GRAFANA_PORT}, Prometheus on :${PROMETHEUS_PORT}"
+exec /usr/bin/supervisord -c "$SUP"

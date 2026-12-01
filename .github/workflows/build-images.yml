@@ -1,11 +1,11 @@
-name: Build images
+name: Build image
 
 on:
   push:
     branches: [main]
-    paths: ["grafana/**", "prometheus/**", ".github/workflows/build-images.yml"]
+    paths: ["Dockerfile", "rootfs/**", ".github/workflows/build-images.yml"]
   schedule:
-    - cron: "0 4 * * 1" # weekly rebuild to pick up Grafana / Prometheus updates
+    - cron: "0 4 * * 1" # weekly rebuild to pick up Grafana / Prometheus / exporter updates
   workflow_dispatch:
 
 permissions:
@@ -15,9 +15,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        component: [grafana, prometheus]
     steps:
       - uses: actions/checkout@v4
 
@@ -31,12 +28,12 @@ jobs:
 
       - uses: docker/build-push-action@v6
         with:
-          context: ${{ matrix.component }}
+          context: .
           platforms: linux/amd64
           push: true
           pull: true
           tags: |
-            ghcr.io/brammeketv/sanctorium-monitor-${{ matrix.component }}:latest
-            ghcr.io/brammeketv/sanctorium-monitor-${{ matrix.component }}:${{ github.sha }}
-          cache-from: type=gha,scope=${{ matrix.component }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+            ghcr.io/brammeketv/sanctorium-monitor:latest
+            ghcr.io/brammeketv/sanctorium-monitor:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

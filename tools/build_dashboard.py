@@ -510,7 +510,7 @@ dashboard = {
     "panels": panels,
 }
 
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "grafana", "dashboards", "sanctorium.json")
+out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "rootfs", "etc", "grafana", "dashboards", "sanctorium.json")
 with open(out, "w", encoding="utf-8") as f:
     json.dump(dashboard, f, indent=2, ensure_ascii=False)
 print(f"{len(panels)} panels written")

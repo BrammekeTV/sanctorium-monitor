@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Tiny Prometheus exporter for Intel GPUs (Arc / iGPU) built on `intel_gpu_top -J`.
+
+Metric names match onedr0p/intel-gpu-exporter (igpu_engines_video_0_busy, igpu_frequency_actual, ...)
+and work with both old ("Video/0") and new ("Video") intel_gpu_top engine names.
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+LOCK = threading.Lock()
+METRICS: dict[str, float] = {}
+LAST_UPDATE = [0.0]
+
+
+def engine_key(name: str) -> str:
+    key = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", name).lower()
+    key = re.sub(r"[^a-z0-9]+", "_", key).strip("_")
+    return key if re.search(r"_\d+$", key) else key + "_0"
+
+
+def flatten(sample: dict) -> dict[str, float]:
+    out: dict[str, float] = {}
+
+    def put(name, value):
+        if isinstance(value, (int, float)):
+            out[name] = float(value)
+
+    put("igpu_period", sample.get("period", {}).get("duration"))
+    put("igpu_frequency_requested", sample.get("frequency", {}).get("requested"))
+    put("igpu_frequency_actual", sample.get("frequency", {}).get("actual"))
+    put("igpu_interrupts", sample.get("interrupts", {}).get("count"))
+    put("igpu_rc6", sample.get("rc6", {}).get("value"))
+    power = sample.get("power", {})
+    put("igpu_power_gpu", power.get("GPU", power.get("gpu")))
+    put("igpu_power_package", power.get("Package", power.get("package")))
+    imc = sample.get("imc-bandwidth", {})
+    put("igpu_imc_bandwidth_reads", imc.get("reads"))
+    put("igpu_imc_bandwidth_writes", imc.get("writes"))
+    for name, stats in (sample.get("engines") or {}).items():
+        key = engine_key(name)
+        for field in ("busy", "sema", "wait"):
+            put(f"igpu_engines_{key}_{field}", (stats or {}).get(field))
+    return out
+
+
+def read_samples(proc):
+    """Yield top-level JSON objects from intel_gpu_top's (possibly unterminated) JSON array stream."""
+    depth, buf, in_str, esc = 0, [], False, False
+    while True:
+        ch = proc.stdout.read(1)
+        if not ch:
+            return
+        if depth == 0 and ch != "{":
+            continue
+        buf.append(ch)
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                try:
+                    yield json.loads("".join(buf))
+                except json.JSONDecodeError:
+                    pass
+                buf = []
+
+
+def collector(period_ms: int, device: str):
+    while True:
+        cmd = ["intel_gpu_top", "-J", "-s", str(period_ms)]
+        if device:
+            cmd += ["-d", device]
+        print("intel-gpu-exporter: running", " ".join(cmd), flush=True)
+        try:
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+            for sample in read_samples(proc):
+                values = flatten(sample)
+                with LOCK:
+                    METRICS.clear()
+                    METRICS.update(values)
+                    LAST_UPDATE[0] = time.time()
+            proc.wait()
+        except FileNotFoundError:
+            print("intel-gpu-exporter: intel_gpu_top not found", flush=True)
+        with LOCK:
+            METRICS.clear()
+        time.sleep(10)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path not in ("/metrics", "/"):
+            self.send_error(404)
+            return
+        with LOCK:
+            fresh = time.time() - LAST_UPDATE[0] < 60
+            lines = [f"{k} {v}" for k, v in sorted(METRICS.items())] if fresh else []
+        lines.append(f"igpu_up {1 if fresh and lines else 0}")
+        body = ("\n".join(lines) + "\n").encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; version=0.0.4")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=int(os.getenv("IGPU_PORT", "39103")))
+    ap.add_argument("--address", default="127.0.0.1")
+    ap.add_argument("--period-ms", type=int, default=int(os.getenv("REFRESH_PERIOD_MS", "5000")))
+    ap.add_argument("--device", default=os.getenv("INTEL_GPU_DEVICE", ""))
+    args = ap.parse_args()
+    threading.Thread(target=collector, args=(args.period_ms, args.device), daemon=True).start()
+    ThreadingHTTPServer((args.address, args.port), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,7 +1,8 @@
 # Sanctorium monitor
 
-Grafana dashboard for the Sanctorium Unraid server: CPU, RAM, Intel Arc A310 GPU, storage, network,
-Docker containers, Pi-hole and Minecraft servers. One stack, set up from the Unraid web UI.
+All-in-one monitoring container for the Sanctorium Unraid server. One container runs Grafana, Prometheus and every
+exporter, so there's no Compose plugin and nothing to copy to the server. Open the WebUI and the **Sanctorium**
+dashboard is the home page.
 
 | Section | What it shows |
 |---|---|
@@ -15,65 +16,54 @@ Docker containers, Pi-hole and Minecraft servers. One stack, set up from the Unr
 | Pi-hole | queries, blocked, % blocked, blocklist size, clients, top blocked/permitted domains, top clients, query types, upstreams |
 | Minecraft | status, players, version, ping, uptime history, CPU & RAM of the MC containers |
 
-## How it's built
-
-- `grafana/` → image `ghcr.io/brammeketv/sanctorium-monitor-grafana` (Grafana with the dashboard and Prometheus datasource baked in)
-- `prometheus/` → image `ghcr.io/brammeketv/sanctorium-monitor-prometheus` (Prometheus with the scrape config baked in)
-- GitHub Actions builds both on every push to `main` and once a week (to pick up Grafana/Prometheus updates).
-- `docker-compose.yml` runs those two plus the exporters: node-exporter, cAdvisor, smartctl-exporter,
-  intel-gpu-exporter, pihole-exporter and mc-monitor. No config files are needed on the server.
+Image: `ghcr.io/brammeketv/sanctorium-monitor:latest`
 
 ## Install on Unraid
 
-1. **Apps** → install **Compose Manager Plus** (search "Compose Manager Plus"; the old "Docker Compose Manager" is deprecated) and **Intel GPU TOP**.
-   Check the GPU in the terminal: `intel_gpu_top -L` should list the Arc.
-2. **Docker** tab → scroll to **Compose** → **Add New Stack** → name it `sanctorium-monitor`.
-3. Click the stack's gear → **Edit Stack**:
-   - **Compose File**: paste [`docker-compose.yml`](docker-compose.yml).
-   - **ENV File**: paste [`.env.example`](.env.example) and fill in the Grafana password, Pi-hole IP/password and Minecraft servers.
-   - Save.
-4. Click **Compose Up**. The first run downloads the images (a minute or two).
-5. Open `http://<unraid-ip>:3000` and log in as `admin`. The **Sanctorium** dashboard is the home page.
-6. Check `http://<unraid-ip>:9090/targets`. Every line should say **UP**.
+1. **Apps** → install **Intel GPU TOP** (Arc driver + `intel_gpu_top`).
+2. Open the Unraid **Terminal** and download the template:
+   ```bash
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-sanctorium-monitor.xml \
+     https://raw.githubusercontent.com/BrammekeTV/sanctorium-monitor/main/unraid/sanctorium-monitor.xml
+   ```
+3. **Docker** tab → **Add Container** → **Template** dropdown → pick **sanctorium-monitor** (under *User templates*).
+4. Fill in:
+   - **Grafana admin password**
+   - **Pi-hole host** + **Pi-hole password** (Pi-hole v6: app password from Settings → Expert → Web interface / API)
+   - **Minecraft Java servers**: e.g. `192.168.1.10:25565,192.168.1.10:25566` (LAN IP, not `localhost`)
+   - **Minecraft Bedrock servers**: leave empty if none
+5. **Apply**. Then click the container icon → **WebUI** (or go to `http://<unraid-ip>:3000`) and log in as `admin`.
 
-Data is stored in `/mnt/user/appdata/sanctorium-monitor` (created automatically with Unraid permissions).
+Updating: Docker tab → **Check for Updates** → **Update**. GitHub rebuilds the image on every push and once a week.
 
-### Updating
-Docker tab → stack gear → **Update Stack** (pulls new images), or in the terminal:
-`docker compose -p sanctorium-monitor pull && docker compose -p sanctorium-monitor up -d`.
+## What's inside
 
-## Settings
+| Component | Purpose | Listens on |
+|---|---|---|
+| Grafana | dashboard | `:3000` (`GRAFANA_PORT`) |
+| Prometheus | stores history (30 days by default) | `:9090` (`PROMETHEUS_PORT`) |
+| node-exporter | CPU, RAM, disks, network, temps | 127.0.0.1:39100 |
+| cAdvisor | per-container CPU / RAM / network | 127.0.0.1:39101 |
+| smartctl-exporter | SMART health & disk temps (doesn't wake sleeping disks) | 127.0.0.1:39102 |
+| intel-gpu-exporter | Arc engine load, clock, power (`intel_gpu_top`) | 127.0.0.1:39103 |
+| pihole-exporter | Pi-hole stats (only if `PIHOLE_HOST` is set) | 127.0.0.1:39104 |
+| mc-monitor | Minecraft status pings (only if servers are set) | :39105 |
 
-- **Pi-hole**: `PIHOLE_HOST` is the IP of the Pi-hole web UI. On Pi-hole **v6**, use an *app password*
-  (Settings → Expert → Web interface / API → *Configure app password*). On v5, use your login password.
-- **Minecraft**: `MC_JAVA_SERVERS` / `MC_BEDROCK_SERVERS` as comma-separated `ip:port`. Use the Unraid IP, not
-  `localhost`. No server plugin is needed. The container CPU/RAM panels match names with the
-  **MC containers (regex)** box at the top of the dashboard.
-- **Intel Arc**: leave `INTEL_GPU_DEVICE` empty (the 5800X has no iGPU). Temperature and fan come from the kernel's
-  hwmon sensors. If your Unraid kernel doesn't expose them for the Arc, those panels show "No data".
-  Intel's tools don't report VRAM usage.
-- **Ports**: Grafana 3000, Prometheus 9090, node-exporter 9100 (host). Change the first two in the ENV file if taken.
-- **History**: `PROMETHEUS_RETENTION=30d`.
-- **Disks**: smartctl-exporter skips sleeping disks, so it never wakes the array.
+The container runs with host networking (so it sees the real network interfaces), privileged (SMART and GPU access)
+and `--pid=host`. The host's `/` is mounted read-only at `/rootfs`. Data lives in `/mnt/user/appdata/sanctorium-monitor`.
 
-## Troubleshooting
+## Notes
 
-| Target down | Fix |
-|---|---|
-| `node` | node-exporter uses host networking; make sure nothing else uses port 9100. |
-| `intel_gpu` | Intel GPU TOP plugin installed? `ls /dev/dri` shows the card? `docker logs intel-gpu-exporter`. |
-| `pihole` | Wrong host/port/password: `docker logs pihole-exporter`. |
-| `minecraft` | Wrong `ip:port` or `localhost` used: `docker logs mc-monitor`. |
-| `smartctl` | Unknown flag on an old image → remove the `--smartctl.powermode-check` line. |
-
-"pull access denied" for `sanctorium-monitor-*` images: the GHCR packages must be **public**
-(GitHub → your profile → Packages → package → Package settings → Change visibility → Public).
+- **Grafana admin password** is only applied when Grafana first creates its database. To change it later, do it in
+  Grafana (or delete `appdata/sanctorium-monitor/grafana`).
+- **Arc temperature / fan** come from the kernel's hwmon sensors. If your Unraid kernel doesn't expose them for the Arc,
+  those panels show "No data". Intel's tools don't report VRAM usage.
+- **Minecraft container CPU/RAM** panels match container names with the **MC containers (regex)** box at the top of
+  the dashboard.
+- **Troubleshooting:** `http://<unraid-ip>:9090/targets` shows which collectors are UP. The container log
+  (Docker tab → container icon → Logs) shows every component's output.
 
 ## Editing the dashboard
 
-The dashboard JSON is generated: edit `tools/build_dashboard.py`, run `python tools/build_dashboard.py`,
-commit, push. GitHub rebuilds the Grafana image, then run **Update Stack** on Unraid.
-Quick tweaks in the Grafana UI also work (they're saved in Grafana's database), but a pushed version is permanent.
-
-For TPS/MSPT on Paper/Purpur servers, add the UnifiedMetrics plugin and a `minecraft_plugin` job to
-`prometheus/prometheus.yml`.
+The dashboard JSON is generated: edit `tools/build_dashboard.py`, run `python tools/build_dashboard.py`, commit and
+push. GitHub rebuilds the image, then update the container on Unraid.

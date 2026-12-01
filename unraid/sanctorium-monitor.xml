@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>sanctorium-monitor</Name>
+  <Repository>ghcr.io/brammeketv/sanctorium-monitor:latest</Repository>
+  <Registry>https://github.com/BrammekeTV/sanctorium-monitor/pkgs/container/sanctorium-monitor</Registry>
+  <Network>host</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>true</Privileged>
+  <Support>https://github.com/BrammekeTV/sanctorium-monitor/issues</Support>
+  <Project>https://github.com/BrammekeTV/sanctorium-monitor</Project>
+  <Overview>All-in-one Grafana + Prometheus monitoring for Unraid: CPU, RAM, Intel Arc GPU, array disks and SMART, network, Docker containers, Pi-hole and Minecraft servers. Open the WebUI and the Sanctorium dashboard is the home page.</Overview>
+  <Category>Tools: Status:Stable</Category>
+  <WebUI>http://[IP]:[PORT:3000]/</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/BrammekeTV/sanctorium-monitor/main/unraid/sanctorium-monitor.xml</TemplateURL>
+  <Icon>https://cdn.jsdelivr.net/gh/selfhst/icons/png/grafana.png</Icon>
+  <ExtraParams>--pid=host</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>Intel GPU TOP plugin (for the Arc GPU panels).</Requires>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/sanctorium-monitor" Mode="rw" Description="Grafana and Prometheus data." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/sanctorium-monitor</Config>
+  <Config Name="Grafana admin password" Target="GRAFANA_ADMIN_PASSWORD" Default="" Mode="" Description="Password for the Grafana 'admin' user (only applied on first start; change it in Grafana afterwards)." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="Pi-hole host" Target="PIHOLE_HOST" Default="" Mode="" Description="IP of your Pi-hole web UI. Leave empty to disable Pi-hole monitoring." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Pi-hole password" Target="PIHOLE_PASSWORD" Default="" Mode="" Description="Pi-hole v6: app password (Settings &gt; Expert &gt; Web interface / API). Pi-hole v5: web UI password." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Minecraft Java servers" Target="MC_JAVA_SERVERS" Default="" Mode="" Description="Comma-separated ip:port list, e.g. 192.168.1.10:25565,192.168.1.10:25566. Use the LAN IP, not localhost." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Minecraft Bedrock servers" Target="MC_BEDROCK_SERVERS" Default="" Mode="" Description="Comma-separated ip:port list (default port 19132). Leave empty if none." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Grafana port" Target="GRAFANA_PORT" Default="3000" Mode="" Description="Port for the Grafana web UI." Type="Variable" Display="advanced" Required="true" Mask="false">3000</Config>
+  <Config Name="Prometheus port" Target="PROMETHEUS_PORT" Default="9090" Mode="" Description="Port for the Prometheus UI (Status &gt; Targets is handy for troubleshooting)." Type="Variable" Display="advanced" Required="true" Mask="false">9090</Config>
+  <Config Name="History retention" Target="PROMETHEUS_RETENTION" Default="30d" Mode="" Description="How long to keep metrics, e.g. 30d, 90d, 1y." Type="Variable" Display="advanced" Required="true" Mask="false">30d</Config>
+  <Config Name="Pi-hole port" Target="PIHOLE_PORT" Default="80" Mode="" Description="Port of the Pi-hole web UI." Type="Variable" Display="advanced" Required="false" Mask="false">80</Config>
+  <Config Name="Pi-hole protocol" Target="PIHOLE_PROTOCOL" Default="http" Mode="" Description="http or https." Type="Variable" Display="advanced" Required="false" Mask="false">http</Config>
+  <Config Name="Intel GPU device" Target="INTEL_GPU_DEVICE" Default="" Mode="" Description="Leave empty (single Intel GPU). Only needed with multiple Intel GPUs: see `intel_gpu_top -L`." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+  <Config Name="Host root" Target="/rootfs" Default="/" Mode="ro,slave" Description="Host filesystem (read-only) for disk usage and container stats." Type="Path" Display="advanced" Required="true" Mask="false">/</Config>
+  <Config Name="Docker socket" Target="/var/run/docker.sock" Default="/var/run/docker.sock" Mode="ro" Description="Docker socket (read-only) for per-container stats." Type="Path" Display="advanced" Required="true" Mask="false">/var/run/docker.sock</Config>
+  <Config Name="Host sys" Target="/sys" Default="/sys" Mode="ro" Description="Host /sys for container stats." Type="Path" Display="advanced" Required="true" Mask="false">/sys</Config>
+  <Config Name="Docker data" Target="/var/lib/docker" Default="/var/lib/docker" Mode="ro" Description="Docker data (read-only) for container stats." Type="Path" Display="advanced" Required="true" Mask="false">/var/lib/docker</Config>
+</Container>

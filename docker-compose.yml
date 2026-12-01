@@ -1,0 +1,158 @@
+# Sanctorium monitor – Grafana + Prometheus + exporters for Unraid.
+#
+# Unraid: Docker tab -> Compose -> Add New Stack -> "Edit Stack" -> Compose File: paste this file,
+# ENV File: paste .env.example and fill it in -> Save -> Compose Up.
+# Everything is stored in /mnt/user/appdata/sanctorium-monitor (change APPDATA to move it).
+
+name: sanctorium-monitor
+
+networks:
+  monitoring:
+
+services:
+  # ---------------------------------------------------------------- one-shot: create appdata folders with Unraid permissions
+  init-permissions:
+    image: busybox:latest
+    container_name: sanctorium-init
+    restart: "no"
+    command: sh -c "mkdir -p /data/grafana /data/prometheus && chown -R 99:100 /data/grafana /data/prometheus"
+    volumes:
+      - type: bind
+        source: ${APPDATA:-/mnt/user/appdata/sanctorium-monitor}
+        target: /data
+        bind:
+          create_host_path: true
+
+  # ---------------------------------------------------------------- core
+  grafana:
+    image: ghcr.io/brammeketv/sanctorium-monitor-grafana:latest
+    container_name: grafana
+    restart: unless-stopped
+    user: "99:100"
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-changeme}
+    volumes:
+      - ${APPDATA:-/mnt/user/appdata/sanctorium-monitor}/grafana:/var/lib/grafana
+    labels:
+      net.unraid.docker.webui: "http://[IP]:[PORT:3000]/"
+      net.unraid.docker.icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/grafana.png"
+    networks: [monitoring]
+    depends_on:
+      init-permissions:
+        condition: service_completed_successfully
+      prometheus:
+        condition: service_started
+
+  prometheus:
+    image: ghcr.io/brammeketv/sanctorium-monitor-prometheus:latest
+    container_name: prometheus
+    restart: unless-stopped
+    user: "99:100"
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-30d}
+      - --web.enable-lifecycle
+    volumes:
+      - ${APPDATA:-/mnt/user/appdata/sanctorium-monitor}/prometheus:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # reaches node-exporter on the host network
+    labels:
+      net.unraid.docker.webui: "http://[IP]:[PORT:9090]/targets"
+      net.unraid.docker.icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/png/prometheus.png"
+    networks: [monitoring]
+    depends_on:
+      init-permissions:
+        condition: service_completed_successfully
+
+  # ---------------------------------------------------------------- system: CPU / RAM / disks / network / temps
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: node-exporter
+    restart: unless-stopped
+    network_mode: host # real interface names; listens on <unraid-ip>:9100
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run|etc|boot|var/lib/docker/.+|var/lib/containers/.+|host/.+)($|/)
+      - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|tmpfs|rootfs)$
+      - --collector.netdev.device-exclude=^(veth.*|lo|docker.*|br-.*|virbr.*|vnet.*|shim-.*)$
+    volumes:
+      - /:/host:ro,rslave
+
+  # ---------------------------------------------------------------- per-container CPU / RAM / network
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: cadvisor
+    restart: unless-stopped
+    privileged: true
+    devices:
+      - /dev/kmsg
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      - --store_container_labels=false
+      - --disable_metrics=disk,diskIO,tcp,udp,percpu,sched,process,hugetlb,referenced_memory,cpu_topology,resctrl
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    networks: [monitoring]
+
+  # ---------------------------------------------------------------- disk temps & SMART health (doesn't wake sleeping disks)
+  smartctl-exporter:
+    image: prometheuscommunity/smartctl-exporter:latest
+    container_name: smartctl-exporter
+    restart: unless-stopped
+    privileged: true
+    user: root
+    command:
+      - --smartctl.powermode-check=standby
+      - --smartctl.interval=120s
+    networks: [monitoring]
+
+  # ---------------------------------------------------------------- Intel Arc A310 (needs the "Intel GPU TOP" plugin)
+  intel-gpu-exporter:
+    image: ghcr.io/onedr0p/intel-gpu-exporter:rolling
+    container_name: intel-gpu-exporter
+    restart: unless-stopped
+    privileged: true
+    pid: host
+    environment:
+      DEVICE: ${INTEL_GPU_DEVICE:-}
+      REFRESH_PERIOD_MS: 5000
+    volumes:
+      - /dev/dri:/dev/dri
+    networks: [monitoring]
+
+  # ---------------------------------------------------------------- Pi-hole
+  pihole-exporter:
+    image: ekofr/pihole-exporter:latest
+    container_name: pihole-exporter
+    restart: unless-stopped
+    environment:
+      PIHOLE_HOSTNAME: ${PIHOLE_HOST:?set PIHOLE_HOST in the env file}
+      PIHOLE_PORT: ${PIHOLE_PORT:-80}
+      PIHOLE_PROTOCOL: ${PIHOLE_PROTOCOL:-http}
+      PIHOLE_PASSWORD: ${PIHOLE_PASSWORD:-}
+      PORT: 9617
+    networks: [monitoring]
+
+  # ---------------------------------------------------------------- Minecraft (Java + Bedrock, no plugin needed)
+  mc-monitor:
+    image: itzg/mc-monitor:latest
+    container_name: mc-monitor
+    restart: unless-stopped
+    command: export-for-prometheus
+    environment:
+      EXPORT_SERVERS: ${MC_JAVA_SERVERS:-}
+      EXPORT_BEDROCK_SERVERS: ${MC_BEDROCK_SERVERS:-}
+      EXPORT_PORT: 8080
+    networks: [monitoring]

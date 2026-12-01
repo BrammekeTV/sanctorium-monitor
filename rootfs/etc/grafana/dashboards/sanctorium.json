@@ -4,7 +4,6 @@
   "tags": [
     "unraid",
     "homelab",
-    "pihole",
     "minecraft",
     "intel-arc"
   ],
@@ -601,7 +600,7 @@
     },
     {
       "type": "stat",
-      "title": "Pi-hole",
+      "title": "Containers",
       "id": 9,
       "datasource": {
         "type": "prometheus",
@@ -619,11 +618,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "pihole_status",
+          "expr": "count(container_last_seen{job=\"cadvisor\",name!=\"\"})",
           "legendFormat": "__auto",
-          "refId": "A",
-          "instant": true,
-          "range": false
+          "refId": "A"
         }
       ],
       "fieldConfig": {
@@ -633,7 +630,7 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "blue",
                 "value": null
               }
             ]
@@ -641,34 +638,8 @@
           "color": {
             "mode": "thresholds"
           },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "OFF",
-                  "color": "red",
-                  "index": 0
-                },
-                "1": {
-                  "text": "ON",
-                  "color": "green",
-                  "index": 1
-                }
-              }
-            },
-            {
-              "type": "special",
-              "options": {
-                "match": "null",
-                "result": {
-                  "text": "N/A",
-                  "color": "red",
-                  "index": 2
-                }
-              }
-            }
-          ]
+          "mappings": [],
+          "decimals": 0
         },
         "overrides": []
       },
@@ -680,7 +651,7 @@
           "fields": "",
           "values": false
         },
-        "colorMode": "background",
+        "colorMode": "value",
         "graphMode": "none",
         "textMode": "auto",
         "justifyMode": "auto",
@@ -923,11 +894,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 40,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "normal",
               "group": "A"
@@ -951,6 +925,7 @@
             "max",
             "lastNotNull"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -1007,11 +982,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 18,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -1034,6 +1012,7 @@
             "max",
             "lastNotNull"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -1072,11 +1051,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 0,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -1100,6 +1082,7 @@
             "max",
             "lastNotNull"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -1147,11 +1130,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 0,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -1173,6 +1159,7 @@
             "max",
             "lastNotNull"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -1437,11 +1424,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 10,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 18,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -1464,6 +1454,7 @@
             "max",
             "lastNotNull"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -1502,11 +1493,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 0,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -1527,8 +1521,7 @@
           "calcs": [
             "lastNotNull"
           ],
-          "sortBy": "Mean",
-          "sortDesc": true
+          "showLegend": true
         }
       }
     },
@@ -2190,11 +2183,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 5,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -2218,6 +2214,7 @@
             "max",
             "lastNotNull"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -2283,11 +2280,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 0,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -2360,6 +2360,7 @@
             "max",
             "lastNotNull"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -2904,11 +2905,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -2930,6 +2934,7 @@
             "max",
             "lastNotNull"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -2978,11 +2983,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 0,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -3003,8 +3011,7 @@
             "lastNotNull",
             "max"
           ],
-          "sortBy": "Mean",
-          "sortDesc": true
+          "showLegend": true
         }
       }
     },
@@ -3041,11 +3048,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 0,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -3068,6 +3078,7 @@
             "mean",
             "max"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -3503,11 +3514,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 15,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -3529,6 +3543,7 @@
             "max",
             "lastNotNull"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -3577,11 +3592,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -3602,6 +3620,7 @@
             "mean",
             "max"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -3640,11 +3659,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 0,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -3667,6 +3689,7 @@
             "max",
             "lastNotNull"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -3733,11 +3756,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 0,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -3757,8 +3783,7 @@
           "calcs": [
             "max"
           ],
-          "sortBy": "Mean",
-          "sortDesc": true
+          "showLegend": true
         }
       }
     },
@@ -3804,11 +3829,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 0,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -3829,8 +3857,7 @@
             "lastNotNull",
             "max"
           ],
-          "sortBy": "Mean",
-          "sortDesc": true
+          "showLegend": true
         }
       }
     },
@@ -3880,11 +3907,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 0,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -3907,6 +3937,7 @@
             "max",
             "lastNotNull"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -4037,7 +4068,7 @@
     },
     {
       "type": "row",
-      "title": "Pi-hole",
+      "title": "Minecraft servers",
       "id": 59,
       "collapsed": false,
       "gridPos": {
@@ -4049,789 +4080,9 @@
       "panels": []
     },
     {
-      "type": "stat",
-      "title": "Queries today",
-      "id": 60,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 0,
-        "y": 95
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "pihole_dns_queries_today",
-          "legendFormat": "__auto",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Blocked today",
-      "id": 61,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 4,
-        "y": 95
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "pihole_ads_blocked_today",
-          "legendFormat": "__auto",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "% blocked",
-      "id": 62,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 8,
-        "y": 95
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "pihole_ads_percentage_today",
-          "legendFormat": "__auto",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "orange",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "decimals": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Domains on blocklist",
-      "id": 63,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 12,
-        "y": 95
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "pihole_domains_being_blocked",
-          "legendFormat": "__auto",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "purple",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "none",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Active clients",
-      "id": 64,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 16,
-        "y": 95
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "pihole_unique_clients",
-          "legendFormat": "__auto",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "value",
-        "graphMode": "area",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "stat",
-      "title": "Cached / forwarded",
-      "id": 65,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 4,
-        "w": 4,
-        "x": 20,
-        "y": 95
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "pihole_queries_cached",
-          "legendFormat": "cached",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "pihole_queries_forwarded",
-          "legendFormat": "forwarded",
-          "refId": "B"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          },
-          "mappings": [],
-          "decimals": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "colorMode": "none",
-        "graphMode": "area",
-        "textMode": "auto",
-        "justifyMode": "auto",
-        "orientation": "auto"
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "Queries vs blocked (per 5 min)",
-      "id": 66,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 12,
-        "x": 0,
-        "y": 99
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "clamp_min(delta(pihole_dns_queries_today[5m]), 0)",
-          "legendFormat": "queries",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "clamp_min(delta(pihole_ads_blocked_today[5m]), 0)",
-          "legendFormat": "blocked",
-          "refId": "B"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 1,
-            "fillOpacity": 20,
-            "showPoints": "never",
-            "spanNulls": true,
-            "gradientMode": "opacity",
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "blocked"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "red"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "queries"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "green"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "mean",
-            "max",
-            "lastNotNull"
-          ],
-          "sortBy": "Mean",
-          "sortDesc": true
-        }
-      }
-    },
-    {
-      "type": "bargauge",
-      "title": "Top blocked domains",
-      "id": 67,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 6,
-        "x": 12,
-        "y": 99
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "topk(10, pihole_top_ads)",
-          "legendFormat": "{{domain}}",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "sizing": "auto"
-      }
-    },
-    {
-      "type": "bargauge",
-      "title": "Top clients",
-      "id": 68,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 9,
-        "w": 6,
-        "x": 18,
-        "y": 99
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "topk(10, pihole_top_sources)",
-          "legendFormat": "{{source}}",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "sizing": "auto"
-      }
-    },
-    {
-      "type": "bargauge",
-      "title": "Top permitted domains",
-      "id": 69,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 0,
-        "y": 108
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "topk(10, pihole_top_queries)",
-          "legendFormat": "{{domain}}",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "horizontal",
-        "displayMode": "gradient",
-        "showUnfilled": true,
-        "valueMode": "color",
-        "namePlacement": "left",
-        "sizing": "auto"
-      }
-    },
-    {
-      "type": "piechart",
-      "title": "Query types",
-      "id": 70,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 108
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "pihole_querytypes > 0",
-          "legendFormat": "{{type}}",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "pieType": "donut",
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "values": [
-            "value"
-          ]
-        }
-      }
-    },
-    {
-      "type": "piechart",
-      "title": "Upstream DNS servers",
-      "id": 71,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 108
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "pihole_forward_destinations > 0",
-          "legendFormat": "{{destination}}",
-          "refId": "A",
-          "instant": true,
-          "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "color": {
-            "mode": "palette-classic"
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "pieType": "donut",
-        "legend": {
-          "displayMode": "table",
-          "placement": "right",
-          "values": [
-            "value"
-          ]
-        }
-      }
-    },
-    {
-      "type": "row",
-      "title": "Minecraft servers",
-      "id": 72,
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 116
-      },
-      "panels": []
-    },
-    {
       "type": "table",
       "title": "Servers",
-      "id": 73,
+      "id": 60,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4840,7 +4091,7 @@
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 117
+        "y": 95
       },
       "targets": [
         {
@@ -4884,7 +4135,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (server_host, server_port, server_version) ((minecraft_tps) + on(server_host, server_port) group_left(server_version) (0 * minecraft_status_healthy{server_host=~\"$mc_server\"}))",
+          "expr": "sum by (server_host, server_port, server_version) ((sum by (server_host, server_port) (clamp_max(rate(mc_server_tick_seconds_count[1m]), 20)) or sum by (server_host, server_port) (minecraft_tps)) + on(server_host, server_port) group_left(server_version) (0 * minecraft_status_healthy{server_host=~\"$mc_server\"}))",
           "legendFormat": "__auto",
           "refId": "D",
           "instant": true,
@@ -4896,7 +4147,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (server_host, server_port, server_version) ((minecraft_tick_time_seconds{stat=\"mean\"} * 1000) + on(server_host, server_port) group_left(server_version) (0 * minecraft_status_healthy{server_host=~\"$mc_server\"}))",
+          "expr": "sum by (server_host, server_port, server_version) ((1000 * sum by (server_host, server_port) (rate(mc_server_tick_seconds_sum[1m]) / rate(mc_server_tick_seconds_count[1m])) or 1000 * sum by (server_host, server_port) (minecraft_tick_time_seconds{stat=\"mean\"})) + on(server_host, server_port) group_left(server_version) (0 * minecraft_status_healthy{server_host=~\"$mc_server\"}))",
           "legendFormat": "__auto",
           "refId": "E",
           "instant": true,
@@ -5204,7 +4455,7 @@
     {
       "type": "timeseries",
       "title": "TPS",
-      "id": 74,
+      "id": 61,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -5213,7 +4464,7 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 123
+        "y": 101
       },
       "targets": [
         {
@@ -5221,7 +4472,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "minecraft_tps{server_host=~\"$mc_server\"}",
+          "expr": "sum by (server_host, server_port) (clamp_max(rate(mc_server_tick_seconds_count[1m]), 20)) or sum by (server_host, server_port) (minecraft_tps)",
           "legendFormat": "{{server_host}}:{{server_port}}",
           "refId": "A"
         }
@@ -5234,11 +4485,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -5263,6 +4517,7 @@
             "min",
             "lastNotNull"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -5272,7 +4527,7 @@
     {
       "type": "timeseries",
       "title": "Tick time (MSPT)",
-      "id": 75,
+      "id": 62,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -5281,7 +4536,7 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 123
+        "y": 101
       },
       "targets": [
         {
@@ -5289,7 +4544,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "minecraft_tick_time_seconds{server_host=~\"$mc_server\",stat=\"mean\"} * 1000",
+          "expr": "1000 * sum by (server_host, server_port) (rate(mc_server_tick_seconds_sum[1m]) / rate(mc_server_tick_seconds_count[1m])) or 1000 * sum by (server_host, server_port) (minecraft_tick_time_seconds{stat=\"mean\"})",
           "legendFormat": "{{server_host}}:{{server_port}} mean",
           "refId": "A"
         },
@@ -5298,7 +4553,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "minecraft_tick_time_seconds{server_host=~\"$mc_server\",stat=\"p95\"} * 1000",
+          "expr": "1000 * histogram_quantile(0.95, sum by (le, server_host, server_port) (rate(mc_server_tick_seconds_bucket[5m]))) or 1000 * sum by (server_host, server_port) (minecraft_tick_time_seconds{stat=\"p95\"})",
           "legendFormat": "{{server_host}}:{{server_port}} p95",
           "refId": "B"
         }
@@ -5311,11 +4566,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 0,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -5337,6 +4595,7 @@
             "mean",
             "max"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -5346,7 +4605,7 @@
     {
       "type": "timeseries",
       "title": "Players online",
-      "id": 76,
+      "id": 63,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -5355,7 +4614,7 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 123
+        "y": 101
       },
       "targets": [
         {
@@ -5376,16 +4635,18 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "stepAfter",
             "fillOpacity": 15,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
-            },
-            "lineInterpolation": "stepAfter"
+            }
           },
           "min": 0,
           "decimals": 0
@@ -5404,15 +4665,14 @@
             "lastNotNull",
             "max"
           ],
-          "sortBy": "Mean",
-          "sortDesc": true
+          "showLegend": true
         }
       }
     },
     {
       "type": "timeseries",
       "title": "Server memory (RSS)",
-      "id": 77,
+      "id": 64,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -5421,7 +4681,7 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 130
+        "y": 108
       },
       "targets": [
         {
@@ -5451,11 +4711,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 10,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -5500,8 +4763,7 @@
             "lastNotNull",
             "max"
           ],
-          "sortBy": "Mean",
-          "sortDesc": true
+          "showLegend": true
         }
       },
       "description": "Memory used by each server's Java process. Dashed line = configured max heap."
@@ -5509,7 +4771,7 @@
     {
       "type": "timeseries",
       "title": "Server CPU",
-      "id": 78,
+      "id": 65,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -5518,7 +4780,7 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 130
+        "y": 108
       },
       "targets": [
         {
@@ -5539,11 +4801,14 @@
           },
           "custom": {
             "drawStyle": "line",
-            "lineWidth": 1,
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
             "fillOpacity": 5,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
             "stacking": {
               "mode": "none",
               "group": "A"
@@ -5565,6 +4830,7 @@
             "mean",
             "max"
           ],
+          "showLegend": true,
           "sortBy": "Mean",
           "sortDesc": true
         }
@@ -5574,7 +4840,7 @@
     {
       "type": "state-timeline",
       "title": "Uptime history",
-      "id": 79,
+      "id": 66,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -5583,7 +4849,7 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 130
+        "y": 108
       },
       "targets": [
         {
@@ -5642,6 +4908,475 @@
           "showLegend": false
         }
       }
+    },
+    {
+      "type": "timeseries",
+      "title": "Entities by type (top 10)",
+      "id": 67,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 115
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "topk(10, sum by (server_port, type) (mc_entities_total))",
+          "legendFormat": ":{{server_port}} {{type}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "showLegend": true,
+          "sortBy": "Last *"
+        }
+      },
+      "description": "Needs the server-side 'Prometheus Exporter' mod. Lots of items/mobs = lag."
+    },
+    {
+      "type": "timeseries",
+      "title": "Loaded chunks",
+      "id": 68,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 115
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (server_port, name) (mc_dimension_chunks_loaded)",
+          "legendFormat": ":{{server_port}} {{name}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "showLegend": true
+        }
+      },
+      "description": "Per dimension (mod)."
+    },
+    {
+      "type": "timeseries",
+      "title": "Tick time per dimension",
+      "id": 69,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 115
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "1000 * sum by (server_port, name) (rate(mc_dimension_tick_seconds_sum[5m])) / sum by (server_port, name) (rate(mc_dimension_tick_seconds_count[5m]))",
+          "legendFormat": ":{{server_port}} {{name}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 5,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            },
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "showLegend": true,
+          "sortBy": "Mean",
+          "sortDesc": true
+        }
+      },
+      "description": "Which dimension costs the most tick time (mod). Dashed line = 50 ms budget."
+    },
+    {
+      "type": "timeseries",
+      "title": "JVM heap",
+      "id": 70,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 123
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "jvm_memory_bytes_used{job=\"minecraft_mod\",area=\"heap\"} or jvm_memory_used_bytes{job=\"minecraft_mod\",area=\"heap\"}",
+          "legendFormat": ":{{server_port}} used",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "jvm_memory_bytes_max{job=\"minecraft_mod\",area=\"heap\"} or jvm_memory_max_bytes{job=\"minecraft_mod\",area=\"heap\"}",
+          "legendFormat": ":{{server_port}} max",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* max"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "showLegend": true
+        }
+      },
+      "description": "Java heap in use vs. max (mod). A sawtooth is normal garbage collection."
+    },
+    {
+      "type": "timeseries",
+      "title": "Garbage collection time",
+      "id": 71,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 123
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (server_port, gc) (rate(jvm_gc_collection_seconds_sum{job=\"minecraft_mod\"}[5m]))",
+          "legendFormat": ":{{server_port}} {{gc}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "showLegend": true,
+          "sortBy": "Mean",
+          "sortDesc": true
+        }
+      },
+      "description": "Share of time spent in GC (mod). Sustained high values cause lag spikes."
+    },
+    {
+      "type": "table",
+      "title": "Players online now",
+      "id": 72,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 123
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "mc_player_list",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "instance": true,
+              "server_host": true,
+              "id": true,
+              "Value": true
+            },
+            "indexByName": {
+              "name": 0,
+              "server_port": 1
+            },
+            "renameByName": {
+              "name": "Player",
+              "server_port": "Server (port)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": []
+      },
+      "description": "From the metrics mod."
     }
   ]
 }

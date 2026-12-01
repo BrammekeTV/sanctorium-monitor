@@ -3,13 +3,12 @@
 set -euo pipefail
 
 # internal exporter ports (bound to 127.0.0.1 where the exporter allows it)
-P_NODE=39100 P_CADVISOR=39101 P_SMART=39102 P_IGPU=39103 P_PIHOLE=39104 P_MC=39105 P_MCX=39106
+P_NODE=39100 P_CADVISOR=39101 P_SMART=39102 P_IGPU=39103 P_MC=39105 P_MCX=39106
 # Unraid passes empty strings for blank template fields, so re-apply defaults
 : "${GRAFANA_PORT:=3000}" "${PROMETHEUS_PORT:=9090}" "${PROMETHEUS_RETENTION:=30d}"
 : "${GRAFANA_ADMIN_USER:=admin}" "${GRAFANA_ADMIN_PASSWORD:=changeme}"
-: "${PIHOLE_HOST:=}" "${PIHOLE_PORT:=80}" "${PIHOLE_PROTOCOL:=http}" "${PIHOLE_PASSWORD:=}"
-: "${MC_JAVA_SERVERS:=}" "${MC_BEDROCK_SERVERS:=}" "${MC_RCON:=}" "${INTEL_GPU_DEVICE:=}"
-export PIHOLE_PASSWORD INTEL_GPU_DEVICE
+: "${MC_JAVA_SERVERS:=}" "${MC_BEDROCK_SERVERS:=}" "${MC_RCON:=}" "${MC_METRICS:=}" "${INTEL_GPU_DEVICE:=}"
+export INTEL_GPU_DEVICE
 ROOT="${HOST_ROOT:-/rootfs}"
 # Only the host's /mnt needs to be mounted (at /rootfs/mnt): mount points are read from the host's
 # /proc/1/mountinfo (--pid=host) and disk usage via statfs() under $ROOT.
@@ -113,16 +112,6 @@ for h in /sys/class/hwmon/hwmon*; do
   esac
 done
 
-if [ -n "${PIHOLE_HOST}" ]; then
-  if ! timeout 3 bash -c "</dev/tcp/${PIHOLE_HOST}/${PIHOLE_PORT}" 2>/dev/null; then
-    echo "WARN: cannot reach Pi-hole at ${PIHOLE_HOST}:${PIHOLE_PORT} from the Unraid host."
-    echo "WARN: if Pi-hole runs on Unraid with its own IP (br0), enable Settings > Docker > 'Host access to custom networks'."
-  fi
-  prog pihole_exporter /usr/local/bin/pihole-exporter -pihole_hostname "${PIHOLE_HOST}" \
-    -pihole_port "${PIHOLE_PORT}" -pihole_protocol "${PIHOLE_PROTOCOL}" -bind_addr 127.0.0.1 -port ${P_PIHOLE}
-  # PIHOLE_PASSWORD is read from the environment, so it never shows up in `ps`
-  job pihole "127.0.0.1:${P_PIHOLE}" pihole
-fi
 
 if [ -n "${MC_JAVA_SERVERS}${MC_BEDROCK_SERVERS}" ]; then
   export EXPORT_SERVERS="${MC_JAVA_SERVERS}" EXPORT_BEDROCK_SERVERS="${MC_BEDROCK_SERVERS}" EXPORT_PORT=${P_MC}
@@ -135,6 +124,24 @@ if [ -n "${MC_JAVA_SERVERS}" ]; then
   prog mc_extra_exporter /usr/local/bin/mc-extra-exporter --port ${P_MCX}
   job minecraft_extra "127.0.0.1:${P_MCX}" minecraft "    scrape_timeout: 12s
 "
+fi
+
+# Server-side metrics mods (cpburnz / drewburr "Prometheus Exporter"): MC_METRICS=gameport:metricsport,...
+# Each target gets server_host/server_port labels matching mc-monitor, so dashboards can join them.
+if [ -n "${MC_METRICS}" ]; then
+  printf '  - job_name: minecraft_mod\n    scrape_interval: 15s\n    static_configs:\n' >> "$PROM"
+  IFS=',' read -ra ENTRIES <<< "${MC_METRICS}"
+  for e in "${ENTRIES[@]}"; do
+    e="${e// /}"; gport="${e%%:*}"; mport="${e##*:}"
+    [[ "$gport" =~ ^[0-9]+$ && "$mport" =~ ^[0-9]+$ ]] || { echo "WARN: MC_METRICS entry '$e' should be gameport:metricsport"; continue; }
+    host=""
+    IFS=',' read -ra SRV <<< "${MC_JAVA_SERVERS}"
+    for s in "${SRV[@]}"; do s="${s// /}"; [ "${s##*:}" = "$gport" ] && host="${s%:*}"; done
+    [ -n "$host" ] || { echo "WARN: MC_METRICS game port $gport is not in MC_JAVA_SERVERS"; continue; }
+    printf '      - targets: ["%s:%s"]\n        labels:\n          instance: "%s:%s"\n          server_host: "%s"\n          server_port: "%s"\n' \
+      "$host" "$mport" "$host" "$gport" "$host" "$gport" >> "$PROM"
+    echo "INFO: scraping Minecraft metrics mod for $host:$gport on port $mport"
+  done
 fi
 
 echo "Sanctorium monitor: Grafana on :${GRAFANA_PORT}, Prometheus on :${PROMETHEUS_PORT}"

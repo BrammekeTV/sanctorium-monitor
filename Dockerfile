@@ -3,13 +3,12 @@ FROM prom/prometheus:latest             AS prometheus
 FROM prom/node-exporter:latest          AS node
 FROM gcr.io/cadvisor/cadvisor:latest    AS cadvisor
 FROM prometheuscommunity/smartctl-exporter:latest AS smartctl
-FROM ekofr/pihole-exporter:latest       AS pihole
 FROM itzg/mc-monitor:latest             AS mcmonitor
 
 FROM grafana/grafana-oss:latest-ubuntu
 
 LABEL org.opencontainers.image.source="https://github.com/BrammekeTV/sanctorium-monitor" \
-      org.opencontainers.image.description="All-in-one Grafana + Prometheus monitoring for Unraid (system, Intel Arc, SMART, Pi-hole, Minecraft)" \
+      org.opencontainers.image.description="All-in-one Grafana + Prometheus monitoring for Unraid (system, Intel Arc, SMART, Minecraft)" \
       org.opencontainers.image.licenses="MIT"
 
 USER root
@@ -24,7 +23,6 @@ COPY --from=node       /bin/node_exporter           /usr/local/bin/node_exporter
 COPY --from=cadvisor   /usr/bin/cadvisor            /usr/local/bin/cadvisor
 COPY --from=cadvisor   /usr/local/lib/libpfm.so.4   /usr/lib/x86_64-linux-musl/libpfm.so.4
 COPY --from=smartctl   /bin/smartctl_exporter       /usr/local/bin/smartctl_exporter
-COPY --from=pihole     /app/pihole-exporter         /usr/local/bin/pihole-exporter
 COPY --from=mcmonitor  /mc-monitor                  /usr/local/bin/mc-monitor
 
 COPY rootfs/ /
@@ -38,8 +36,7 @@ ENV GRAFANA_PORT=3000 \
     GRAFANA_ADMIN_PASSWORD=changeme \
     HOST_ROOT=/rootfs \
     INTEL_GPU_DEVICE="" \
-    PIHOLE_HOST="" PIHOLE_PORT=80 PIHOLE_PROTOCOL=http PIHOLE_PASSWORD="" \
-    MC_JAVA_SERVERS="" MC_BEDROCK_SERVERS="" MC_RCON=""
+    MC_JAVA_SERVERS="" MC_BEDROCK_SERVERS="" MC_RCON="" MC_METRICS=""
 
 VOLUME ["/data"]
 EXPOSE 3000 9090

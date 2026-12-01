@@ -9,7 +9,7 @@
   <Privileged>true</Privileged>
   <Support>https://github.com/BrammekeTV/sanctorium-monitor/issues</Support>
   <Project>https://github.com/BrammekeTV/sanctorium-monitor</Project>
-  <Overview>All-in-one Grafana + Prometheus monitoring for Unraid: CPU, RAM, Intel Arc GPU, array disks and SMART, network, Docker containers, Pi-hole and Minecraft servers. Open the WebUI and the Sanctorium dashboard is the home page.</Overview>
+  <Overview>All-in-one Grafana + Prometheus monitoring for Unraid: CPU, RAM, Intel Arc GPU, array disks and SMART, network, Docker containers and Minecraft servers. Open the WebUI and the Sanctorium dashboard is the home page.</Overview>
   <Category>Tools: Status:Stable</Category>
   <WebUI>http://[IP]:[PORT:3000]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/BrammekeTV/sanctorium-monitor/main/unraid/sanctorium-monitor.xml</TemplateURL>
@@ -23,16 +23,13 @@
   <Requires>Intel GPU TOP plugin (for the Arc GPU panels).</Requires>
   <Config Name="Data" Target="/data" Default="/mnt/user/appdata/sanctorium-monitor" Mode="rw" Description="Grafana and Prometheus data." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/sanctorium-monitor</Config>
   <Config Name="Grafana admin password" Target="GRAFANA_ADMIN_PASSWORD" Default="" Mode="" Description="Password for the Grafana 'admin' user (only applied on first start; change it in Grafana afterwards)." Type="Variable" Display="always" Required="true" Mask="true"></Config>
-  <Config Name="Pi-hole host" Target="PIHOLE_HOST" Default="" Mode="" Description="IP of your Pi-hole web UI. Leave empty to disable Pi-hole monitoring." Type="Variable" Display="always" Required="false" Mask="false"></Config>
-  <Config Name="Pi-hole password" Target="PIHOLE_PASSWORD" Default="" Mode="" Description="Pi-hole v6: app password (Settings &gt; Expert &gt; Web interface / API). Pi-hole v5: web UI password." Type="Variable" Display="always" Required="false" Mask="true"></Config>
   <Config Name="Minecraft Java servers" Target="MC_JAVA_SERVERS" Default="" Mode="" Description="Comma-separated ip:port list, e.g. 192.168.1.10:25565,192.168.1.10:25566. Use the LAN IP, not localhost." Type="Variable" Display="always" Required="false" Mask="false"></Config>
-  <Config Name="Minecraft RCON" Target="MC_RCON" Default="" Mode="" Description="For TPS/tick time: gameport:rconport:password per server, comma-separated, e.g. 25565:25575:secret1,25566:25576:secret2. Enable RCON in each server.properties. Leave empty to skip TPS." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="Minecraft metrics mod ports" Target="MC_METRICS" Default="" Mode="" Description="For full TPS/MSPT/entities/chunks/JVM: install the server-side 'Prometheus Exporter' mod and list gameport:metricsport per server, e.g. 25565:19565,25566:19566. Each server needs its own metrics port." Type="Variable" Display="always" Required="false" Mask="false"></Config>
+  <Config Name="Minecraft RCON" Target="MC_RCON" Default="" Mode="" Description="Optional TPS fallback when no metrics mod is installed: gameport:rconport:password per server, comma-separated, e.g. 25565:25575:secret1,25566:25576:secret2. Enable RCON in each server.properties. Leave empty to skip TPS." Type="Variable" Display="always" Required="false" Mask="true"></Config>
   <Config Name="Minecraft Bedrock servers" Target="MC_BEDROCK_SERVERS" Default="" Mode="" Description="Comma-separated ip:port list (default port 19132). Leave empty if none." Type="Variable" Display="always" Required="false" Mask="false"></Config>
   <Config Name="Grafana port" Target="GRAFANA_PORT" Default="3000" Mode="" Description="Port for the Grafana web UI." Type="Variable" Display="advanced" Required="true" Mask="false">3000</Config>
   <Config Name="Prometheus port" Target="PROMETHEUS_PORT" Default="9090" Mode="" Description="Port for the Prometheus UI (Status &gt; Targets is handy for troubleshooting)." Type="Variable" Display="advanced" Required="true" Mask="false">9090</Config>
   <Config Name="History retention" Target="PROMETHEUS_RETENTION" Default="30d" Mode="" Description="How long to keep metrics, e.g. 30d, 90d, 1y." Type="Variable" Display="advanced" Required="true" Mask="false">30d</Config>
-  <Config Name="Pi-hole port" Target="PIHOLE_PORT" Default="80" Mode="" Description="Port of the Pi-hole web UI." Type="Variable" Display="advanced" Required="false" Mask="false">80</Config>
-  <Config Name="Pi-hole protocol" Target="PIHOLE_PROTOCOL" Default="http" Mode="" Description="http or https." Type="Variable" Display="advanced" Required="false" Mask="false">http</Config>
   <Config Name="Intel GPU device" Target="INTEL_GPU_DEVICE" Default="" Mode="" Description="Leave empty (single Intel GPU). Only needed with multiple Intel GPUs: see `intel_gpu_top -L`." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
   <Config Name="Host /mnt" Target="/rootfs/mnt" Default="/mnt" Mode="ro,slave" Description="Array disks, pools and shares (read-only) for disk usage." Type="Path" Display="advanced" Required="true" Mask="false">/mnt</Config>
   <Config Name="Host /var/run" Target="/hostrun" Default="/var/run" Mode="ro" Description="Docker + containerd sockets (read-only) for per-container stats." Type="Path" Display="advanced" Required="true" Mask="false">/var/run</Config>

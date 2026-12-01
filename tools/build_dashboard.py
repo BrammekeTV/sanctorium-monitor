@@ -614,22 +614,26 @@ ts_panel("Temperatures",
                  tgt(DISK_TEMP, "{{device}} {{model_name}}")),
          8, 8, h=8, unit="celsius", fill=0, legend_calcs=("lastNotNull", "max"), steps=TEMP,
          desc="CPU: Tctl = package, Tccd1 = core die. Disks: from SMART (sleeping disks pause their line).")
+def disk(expr):
+    """Same label set (disk, fstype) for every column so Grafana merges them into one row per disk."""
+    return f'max by (disk, fstype) (label_replace({expr}, "disk", "$1", "mountpoint", "/mnt/(.*)"))'
+
+
 table("Storage",
-      targets(tgt(f'label_replace(node_filesystem_size_bytes{{{REAL_FS}}}, "disk", "$1", "mountpoint", "/mnt/(.*)")',
-                  instant=True, fmt="table"),
-              tgt(f'label_replace(node_filesystem_avail_bytes{{{REAL_FS}}}, "disk", "$1", "mountpoint", "/mnt/(.*)")',
-                  instant=True, fmt="table"),
-              tgt(f'label_replace(100 * (1 - node_filesystem_avail_bytes{{{REAL_FS}}} / node_filesystem_size_bytes{{{REAL_FS}}}), '
-                  f'"disk", "$1", "mountpoint", "/mnt/(.*)")', instant=True, fmt="table")),
+      targets(tgt(disk(f'node_filesystem_size_bytes{{{REAL_FS}}}'), instant=True, fmt="table"),
+              tgt(disk(f'node_filesystem_avail_bytes{{{REAL_FS}}}'), instant=True, fmt="table"),
+              tgt(disk(f'100 * (1 - node_filesystem_avail_bytes{{{REAL_FS}}} / node_filesystem_size_bytes{{{REAL_FS}}})'),
+                  instant=True, fmt="table")),
       16, 8, 8,
       [{"id": "merge", "options": {}},
-       {"id": "filterFieldsByName", "options": {"include": {"names": ["disk", "fstype", "Value #A", "Value #B", "Value #C"]}}},
        {"id": "organize", "options": {
+           "excludeByName": {"Time": True},
            "indexByName": {"disk": 0, "fstype": 1, "Value #A": 2, "Value #B": 3, "Value #C": 4},
            "renameByName": {"disk": "Disk", "fstype": "FS", "Value #A": "Size", "Value #B": "Free",
                             "Value #C": "Used"}}}],
-      overrides=[ov_regex("Size|Free", {"unit": "bytes", "decimals": 1, "custom.width": 80}),
-                 ov("FS", {"custom.width": 55}),
+      overrides=[ov("Disk", {"custom.width": 85}),
+                 ov("FS", {"custom.width": 50}),
+                 ov_regex("Size|Free", {"unit": "bytes", "decimals": 1, "custom.width": 82}),
                  ov("Used", {"unit": "percent", "min": 0, "max": 100, "decimals": 0,
                              "custom.cellOptions": {"type": "gauge", "mode": "gradient", "valueDisplayMode": "color"},
                              "thresholds": thresholds([(None, "green"), (80, "yellow"), (92, "red")])})],

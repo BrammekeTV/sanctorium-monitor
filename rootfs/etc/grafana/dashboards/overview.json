@@ -801,7 +801,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(node_filesystem_size_bytes{job=\"node\",mountpoint=~\"/mnt/[^/]+\",mountpoint!~\"/mnt/(user0?|remotes|addons|rootshare|disks)\"}, \"disk\", \"$1\", \"mountpoint\", \"/mnt/(.*)\")",
+          "expr": "max by (disk, fstype) (label_replace(node_filesystem_size_bytes{job=\"node\",mountpoint=~\"/mnt/[^/]+\",mountpoint!~\"/mnt/(user0?|remotes|addons|rootshare|disks)\"}, \"disk\", \"$1\", \"mountpoint\", \"/mnt/(.*)\"))",
           "legendFormat": "__auto",
           "refId": "A",
           "instant": true,
@@ -813,7 +813,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(node_filesystem_avail_bytes{job=\"node\",mountpoint=~\"/mnt/[^/]+\",mountpoint!~\"/mnt/(user0?|remotes|addons|rootshare|disks)\"}, \"disk\", \"$1\", \"mountpoint\", \"/mnt/(.*)\")",
+          "expr": "max by (disk, fstype) (label_replace(node_filesystem_avail_bytes{job=\"node\",mountpoint=~\"/mnt/[^/]+\",mountpoint!~\"/mnt/(user0?|remotes|addons|rootshare|disks)\"}, \"disk\", \"$1\", \"mountpoint\", \"/mnt/(.*)\"))",
           "legendFormat": "__auto",
           "refId": "B",
           "instant": true,
@@ -825,7 +825,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(100 * (1 - node_filesystem_avail_bytes{job=\"node\",mountpoint=~\"/mnt/[^/]+\",mountpoint!~\"/mnt/(user0?|remotes|addons|rootshare|disks)\"} / node_filesystem_size_bytes{job=\"node\",mountpoint=~\"/mnt/[^/]+\",mountpoint!~\"/mnt/(user0?|remotes|addons|rootshare|disks)\"}), \"disk\", \"$1\", \"mountpoint\", \"/mnt/(.*)\")",
+          "expr": "max by (disk, fstype) (label_replace(100 * (1 - node_filesystem_avail_bytes{job=\"node\",mountpoint=~\"/mnt/[^/]+\",mountpoint!~\"/mnt/(user0?|remotes|addons|rootshare|disks)\"} / node_filesystem_size_bytes{job=\"node\",mountpoint=~\"/mnt/[^/]+\",mountpoint!~\"/mnt/(user0?|remotes|addons|rootshare|disks)\"}), \"disk\", \"$1\", \"mountpoint\", \"/mnt/(.*)\"))",
           "legendFormat": "__auto",
           "refId": "C",
           "instant": true,
@@ -839,22 +839,11 @@
           "options": {}
         },
         {
-          "id": "filterFieldsByName",
-          "options": {
-            "include": {
-              "names": [
-                "disk",
-                "fstype",
-                "Value #A",
-                "Value #B",
-                "Value #C"
-              ]
-            }
-          }
-        },
-        {
           "id": "organize",
           "options": {
+            "excludeByName": {
+              "Time": true
+            },
             "indexByName": {
               "disk": 0,
               "fstype": 1,
@@ -893,6 +882,30 @@
         "overrides": [
           {
             "matcher": {
+              "id": "byName",
+              "options": "Disk"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "FS"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 50
+              }
+            ]
+          },
+          {
+            "matcher": {
               "id": "byRegexp",
               "options": "Size|Free"
             },
@@ -907,19 +920,7 @@
               },
               {
                 "id": "custom.width",
-                "value": 80
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "FS"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 55
+                "value": 82
               }
             ]
           },

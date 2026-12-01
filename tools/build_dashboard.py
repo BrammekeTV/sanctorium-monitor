@@ -693,22 +693,20 @@ mc_tiles("CPU", f'{BYP} ({MC_CPU})', ":{{server_port}}", 20, 4, unit="percent", 
 panels[-1]["description"] = "% of the whole CPU used by each server's Java process."
 y[0] += 5
 
-# ---- row 6: Minecraft history
-ts_panel("TPS history", targets(tgt(f'{BYP} ({TPS_ANY})', ":{{server_port}}")),
-         0, 6, h=8, mn=0, mx=21, fill=12, legend_calcs=("mean", "min"), decimals=1,
+# ---- row 6: Minecraft history (compact legends, big graph area)
+ts_panel("Minecraft TPS", targets(tgt(f'{BYP} ({TPS_ANY})', ":{{server_port}}")),
+         0, 6, h=8, mn=0, mx=21, fill=18, legend="list", decimals=1,
          steps=[(None, "transparent"), (15, "orange")], threshold_style="dashed",
-         desc="20 = perfect. Dashed line = 15 TPS.")
+         desc="20 = perfect. Dashed line = 15 TPS (noticeable lag below it).")
 ts_panel("Tick time (MSPT)", targets(tgt(f'{BYP} ({MSPT_ANY})', ":{{server_port}}")),
-         6, 6, h=8, unit="ms", mn=0, fill=12, legend_calcs=("mean", "max"),
+         6, 6, h=8, unit="ms", mn=0, fill=18, legend="list",
          steps=[(None, "transparent"), (50, "red")], threshold_style="dashed",
          desc="Milliseconds per tick. Above the dashed 50 ms line the server can't hold 20 TPS.")
-ts_panel("Players history", targets(tgt(f'{BYP} (minecraft_status_players_online_count)', ":{{server_port}}")),
-         12, 4, h=8, mn=0, fill=20, legend_calcs=("lastNotNull", "max"), decimals=0)
+ts_panel("Players online", targets(tgt(f'{BYP} (minecraft_status_players_online_count)', ":{{server_port}}")),
+         12, 6, h=8, mn=0, fill=25, legend="list", decimals=0)
 panels[-1]["fieldConfig"]["defaults"]["custom"]["lineInterpolation"] = "stepAfter"
-ts_panel("Memory history", targets(tgt(f'{BYP} (minecraft_process_resident_memory_bytes)', ":{{server_port}}")),
-         16, 4, h=8, unit="bytes", mn=0, fill=15, legend_calcs=("lastNotNull", "max"))
-ts_panel("CPU history", targets(tgt(f'{BYP} ({MC_CPU})', ":{{server_port}}")),
-         20, 4, h=8, unit="percent", mn=0, fill=12, legend_calcs=("mean", "max"))
+ts_panel("Minecraft memory", targets(tgt(f'{BYP} (minecraft_process_resident_memory_bytes)', ":{{server_port}}")),
+         18, 6, h=8, unit="bytes", mn=0, fill=18, legend="list")
 y[0] += 8
 
 save({

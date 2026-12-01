@@ -1517,7 +1517,7 @@
     },
     {
       "type": "timeseries",
-      "title": "TPS history",
+      "title": "Minecraft TPS",
       "id": 92,
       "datasource": {
         "type": "prometheus",
@@ -1550,7 +1550,7 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "lineInterpolation": "smooth",
-            "fillOpacity": 12,
+            "fillOpacity": 18,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
@@ -1589,18 +1589,13 @@
           "sort": "desc"
         },
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "mean",
-            "min"
-          ],
-          "showLegend": true,
-          "sortBy": "Mean",
-          "sortDesc": true
+          "calcs": [],
+          "showLegend": true
         }
       },
-      "description": "20 = perfect. Dashed line = 15 TPS."
+      "description": "20 = perfect. Dashed line = 15 TPS (noticeable lag below it)."
     },
     {
       "type": "timeseries",
@@ -1637,7 +1632,7 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "lineInterpolation": "smooth",
-            "fillOpacity": 12,
+            "fillOpacity": 18,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
@@ -1674,22 +1669,17 @@
           "sort": "desc"
         },
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "showLegend": true,
-          "sortBy": "Mean",
-          "sortDesc": true
+          "calcs": [],
+          "showLegend": true
         }
       },
       "description": "Milliseconds per tick. Above the dashed 50 ms line the server can't hold 20 TPS."
     },
     {
       "type": "timeseries",
-      "title": "Players history",
+      "title": "Players online",
       "id": 94,
       "datasource": {
         "type": "prometheus",
@@ -1697,7 +1687,7 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 4,
+        "w": 6,
         "x": 12,
         "y": 34
       },
@@ -1722,7 +1712,7 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "lineInterpolation": "stepAfter",
-            "fillOpacity": 20,
+            "fillOpacity": 25,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
@@ -1744,19 +1734,16 @@
           "sort": "desc"
         },
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
+          "calcs": [],
           "showLegend": true
         }
       }
     },
     {
       "type": "timeseries",
-      "title": "Memory history",
+      "title": "Minecraft memory",
       "id": 95,
       "datasource": {
         "type": "prometheus",
@@ -1764,8 +1751,8 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 4,
-        "x": 16,
+        "w": 6,
+        "x": 18,
         "y": 34
       },
       "targets": [
@@ -1789,7 +1776,7 @@
             "drawStyle": "line",
             "lineWidth": 2,
             "lineInterpolation": "smooth",
-            "fillOpacity": 15,
+            "fillOpacity": 18,
             "showPoints": "never",
             "spanNulls": true,
             "gradientMode": "opacity",
@@ -1810,81 +1797,10 @@
           "sort": "desc"
         },
         "legend": {
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ],
+          "calcs": [],
           "showLegend": true
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "title": "CPU history",
-      "id": 96,
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 4,
-        "x": 20,
-        "y": 34
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (server_port) (rate(minecraft_process_cpu_seconds_total[$__rate_interval]) * 100 / scalar(count(count by (cpu) (node_cpu_seconds_total{job=\"node\"}))))",
-          "legendFormat": ":{{server_port}}",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "lineInterpolation": "smooth",
-            "fillOpacity": 12,
-            "showPoints": "never",
-            "spanNulls": true,
-            "gradientMode": "opacity",
-            "axisBorderShow": false,
-            "axisSoftMin": 0,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            }
-          },
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "showLegend": true,
-          "sortBy": "Mean",
-          "sortDesc": true
         }
       }
     }

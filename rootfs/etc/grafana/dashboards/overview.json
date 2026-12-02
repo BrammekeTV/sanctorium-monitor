@@ -137,7 +137,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(node_hwmon_temp_celsius{job=\"node\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",chip_name=\"k10temp\"})",
+          "expr": "sanctorium_cpu_temp_celsius",
           "legendFormat": "__auto",
           "refId": "A"
         }
@@ -181,7 +181,7 @@
         "showThresholdLabels": false,
         "showThresholdMarkers": true
       },
-      "description": "Ryzen Tctl (k10temp). The 'Temperatures' graph below splits Tctl and the core die."
+      "description": "CPU sensor chosen with CPU_TEMP_SENSOR in the container settings (default: Ryzen Tctl from k10temp)."
     },
     {
       "type": "gauge",
@@ -695,8 +695,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(node_hwmon_temp_celsius{job=\"node\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",chip_name=\"k10temp\"}) * on(chip, sensor) group_left(label) node_hwmon_sensor_label{job=\"node\"}",
-          "legendFormat": "CPU {{label}}",
+          "expr": "sanctorium_cpu_temp_celsius",
+          "legendFormat": "CPU",
           "refId": "A"
         },
         {
@@ -811,7 +811,7 @@
           "showLegend": true
         }
       },
-      "description": "CPU: Tctl = package, Tccd1 = core die. Disks: from SMART (sleeping disks pause their line). Dashed lines = motherboard fans in rpm (right axis)."
+      "description": "CPU: the sensor chosen with CPU_TEMP_SENSOR. Disks: from SMART (sleeping disks pause their line). Dashed lines = motherboard fans in rpm (right axis)."
     },
     {
       "type": "timeseries",

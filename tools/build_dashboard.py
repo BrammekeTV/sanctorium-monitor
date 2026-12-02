@@ -176,8 +176,8 @@ stat("Uptime", targets(tgt(f'time() - node_boot_time_seconds{N}', instant=True))
      unit="s", graph=False, decimals=0)
 panels[-1]["gridPos"]["h"] = 2
 y[0] += 2
-stat("CPU temp", targets(tgt('max(node_hwmon_temp_celsius{job="node"} * on(chip) group_left(chip_name) node_hwmon_chip_names{job="node",chip_name="k10temp"})')),
-     0, 3, h=2, unit="celsius", steps=TEMP, graph=False, decimals=0, desc="Ryzen Tctl (k10temp).")
+stat("CPU temp", targets(tgt('sanctorium_cpu_temp_celsius')),
+     0, 3, h=2, unit="celsius", steps=TEMP, graph=False, decimals=0, desc="CPU sensor chosen with CPU_TEMP_SENSOR (default: Ryzen Tctl).")
 y[0] -= 2
 stat("CPU", targets(tgt(CPU_PCT)), 3, 3, unit="percent", steps=GYR, decimals=1)
 stat("RAM", targets(tgt(MEM_PCT)), 6, 3, unit="percent", steps=GYR, decimals=1)
@@ -602,8 +602,8 @@ CT_MEM = 'sum by (name) (container_memory_working_set_bytes{job="cadvisor",name!
 # ---- row 1: gauges + live network
 GH = 5
 gauge("CPU", targets(tgt(CPU_PCT)), 0, 3, h=GH)
-gauge("CPU temp", targets(tgt(f'max({K10})')), 3, 3, h=GH, unit="celsius", steps=TEMP, mx=100)
-panels[-1]["description"] = "Ryzen Tctl (k10temp). The 'Temperatures' graph below splits Tctl and the core die."
+gauge("CPU temp", targets(tgt('sanctorium_cpu_temp_celsius')), 3, 3, h=GH, unit="celsius", steps=TEMP, mx=100)
+panels[-1]["description"] = "CPU sensor chosen with CPU_TEMP_SENSOR in the container settings (default: Ryzen Tctl from k10temp)."
 gauge("RAM", targets(tgt(MEM_PCT)), 6, 3, h=GH)
 gauge("GPU", targets(tgt(GPU_BUSY)), 9, 3, h=GH)
 panels[-1]["description"] = "Busiest engine of the Arc A310 (Quick Sync shows up here when transcoding)."
@@ -636,14 +636,14 @@ ts_panel("CPU · RAM · GPU", targets(tgt(CPU_PCT, "CPU"), tgt(MEM_PCT, "RAM"), 
                     ov("RAM", {"color": {"mode": "fixed", "fixedColor": "purple"}}),
                     ov("GPU", {"color": {"mode": "fixed", "fixedColor": "orange"}})])
 ts_panel("Temperatures",
-         targets(tgt(K10_LABELED, "CPU {{label}}"),
+         targets(tgt('sanctorium_cpu_temp_celsius', "CPU"),
                  tgt(f'max(node_hwmon_temp_celsius{{job="node"}} {ARC_HW})', "GPU"),
                  tgt(DISK_TEMP, "{{device}}"),
                  tgt(BOARD_FANS, "fan {{sensor}}")),
          6, 6, h=8, unit="celsius", fill=0, legend="list", steps=TEMP,
          overrides=[ov_regex("fan .*", {"unit": "rpm", "custom.axisPlacement": "right", "custom.axisSoftMin": 0,
                                         "custom.lineStyle": {"fill": "dash", "dash": [4, 4]}})],
-         desc="CPU: Tctl = package, Tccd1 = core die. Disks: from SMART (sleeping disks pause their line). "
+         desc="CPU: the sensor chosen with CPU_TEMP_SENSOR. Disks: from SMART (sleeping disks pause their line). "
               "Dashed lines = motherboard fans in rpm (right axis).")
 ts_panel("Disk usage",
          targets(tgt(disk(f'100 * (1 - node_filesystem_avail_bytes{{{REAL_FS}}} / node_filesystem_size_bytes{{{REAL_FS}}})'),

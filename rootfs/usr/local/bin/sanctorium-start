@@ -8,6 +8,7 @@ P_NODE=39100 P_CADVISOR=39101 P_SMART=39102 P_IGPU=39103 P_MC=39105 P_MCX=39106
 : "${GRAFANA_PORT:=3000}" "${PROMETHEUS_PORT:=9090}" "${PROMETHEUS_RETENTION:=30d}"
 : "${GRAFANA_ADMIN_USER:=admin}" "${GRAFANA_ADMIN_PASSWORD:=changeme}"
 : "${MC_JAVA_SERVERS:=}" "${MC_BEDROCK_SERVERS:=}" "${MC_RCON:=}" "${MC_METRICS:=}" "${INTEL_GPU_DEVICE:=}"
+: "${CPU_TEMP_SENSOR:=}"
 export INTEL_GPU_DEVICE
 ROOT="${HOST_ROOT:-/rootfs}"
 # Only the host's /mnt needs to be mounted (at /rootfs/mnt): mount points are read from the host's
@@ -36,12 +37,50 @@ redirect_stderr=true
 EOT
 }
 
+# CPU temperature source for the dashboards: CPU_TEMP_SENSOR=chip[:sensor], e.g. gigabyte_wmi:temp3.
+# Recorded as sanctorium_cpu_temp_celsius; falls back to k10temp (Ryzen Tctl) when unset or missing.
+RULES=/etc/sanctorium/rules.yml
+K10='max(node_hwmon_temp_celsius{job="node"} * on(chip) group_left(chip_name) node_hwmon_chip_names{job="node",chip_name="k10temp"})'
+if [ -n "${CPU_TEMP_SENSOR}" ]; then
+  c_chip="${CPU_TEMP_SENSOR%%:*}"; c_sensor=""
+  [[ "${CPU_TEMP_SENSOR}" == *:* ]] && c_sensor="${CPU_TEMP_SENSOR#*:}"
+  [[ "$c_chip$c_sensor" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "WARN: invalid CPU_TEMP_SENSOR '${CPU_TEMP_SENSOR}', using k10temp"; c_chip=""; }
+fi
+if [ -n "${c_chip:-}" ]; then
+  CPU_TEMP_EXPR="max(node_hwmon_temp_celsius{job=\"node\"${c_sensor:+,sensor=\"$c_sensor\"}} * on(chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",chip_name=\"$c_chip\"}) or $K10"
+  echo "INFO: CPU temperature from ${c_chip}${c_sensor:+ $c_sensor} (fallback: k10temp)"
+else
+  CPU_TEMP_EXPR="$K10"
+fi
+cat > "$RULES" <<EOT
+groups:
+  - name: sanctorium
+    rules:
+      - record: sanctorium_cpu_temp_celsius
+        expr: '${CPU_TEMP_EXPR}'
+EOT
+
 cat > "$PROM" <<EOT
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
+rule_files:
+  - $RULES
 scrape_configs:
 EOT
+
+# list every temperature sensor once at startup, to help pick CPU_TEMP_SENSOR
+for h in /sys/class/hwmon/hwmon*; do
+  n=$(cat "$h/name" 2>/dev/null || true)
+  [ -n "$n" ] || continue
+  vals=""
+  for t in "$h"/temp*_input; do
+    [ -e "$t" ] || continue
+    s=$(basename "$t" _input); l=$(cat "$h/${s}_label" 2>/dev/null || true)
+    vals+=" $s${l:+($l)}=$(( $(cat "$t" 2>/dev/null || echo 0) / 1000 ))C"
+  done
+  if [ -n "$vals" ]; then echo "INFO: sensors $n:$vals"; fi
+done
 cat > "$SUP" <<EOT
 [supervisord]
 nodaemon=true
@@ -75,7 +114,7 @@ prog node_exporter /usr/local/bin/node_exporter --web.listen-address=127.0.0.1:$
 job node "127.0.0.1:${P_NODE}" unraid
 
 # Host /var/run is mounted at /hostrun (template); /var/run/docker.sock kept for older templates.
-first_sock() { for s in "$@"; do [ -S "$s" ] && { echo "$s"; return; }; done; }
+first_sock() { for s in "$@"; do [ -S "$s" ] && { echo "$s"; return 0; }; done; return 0; }
 DOCKER_SOCK=$(first_sock /hostrun/docker.sock /var/run/docker.sock "${ROOT%/}/var/run/docker.sock")
 # cAdvisor's Docker support also needs containerd (Unraid: dockerd-managed containerd under /var/run/docker)
 CONTAINERD_SOCK=$(first_sock /hostrun/containerd/containerd.sock /hostrun/docker/containerd/containerd.sock \

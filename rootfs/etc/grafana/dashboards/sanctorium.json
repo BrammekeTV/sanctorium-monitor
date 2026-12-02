@@ -206,7 +206,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(node_hwmon_temp_celsius{job=\"node\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",chip_name=\"k10temp\"})",
+          "expr": "sanctorium_cpu_temp_celsius",
           "legendFormat": "__auto",
           "refId": "A"
         }
@@ -253,7 +253,7 @@
         "justifyMode": "auto",
         "orientation": "auto"
       },
-      "description": "Ryzen Tctl (k10temp)."
+      "description": "CPU sensor chosen with CPU_TEMP_SENSOR (default: Ryzen Tctl)."
     },
     {
       "type": "stat",

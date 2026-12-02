@@ -80,6 +80,14 @@ sockets) at `/hostrun`. Data lives in `/mnt/user/appdata/sanctorium-monitor`.
 - **Troubleshooting:** `http://<unraid-ip>:9090/targets` shows which collectors are UP. The container log
   (Docker tab → container icon → Logs) shows every component's output.
 
+## CPU temperature sensor
+
+The CPU temp gauge uses one sensor, set with **CPU temperature sensor** (`CPU_TEMP_SENSOR`, format `chip:sensor`).
+Empty = `k10temp` (Ryzen Tctl). On Gigabyte boards the `gigabyte_wmi` chip usually matches the BIOS reading better.
+To find the right sensor, check the container log at startup (lines like
+`INFO: sensors gigabyte_wmi: temp1=34C temp2=41C temp3=48C ...`) and pick the one that matches the CPU temperature
+in the BIOS or Unraid's dashboard, e.g. `gigabyte_wmi:temp3`. If that sensor disappears, it falls back to k10temp.
+
 ## Fan speed & fan control
 
 Fan RPMs come from the motherboard's sensor chip. If the **Fan speeds** panel is empty, load the driver:

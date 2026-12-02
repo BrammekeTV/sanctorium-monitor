@@ -684,7 +684,7 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "h": 8,
+        "h": 4,
         "w": 6,
         "x": 6,
         "y": 5
@@ -716,15 +716,6 @@
           "expr": "smartctl_device_temperature{temperature_type=\"current\"} * on(device) group_left(model_name) smartctl_device",
           "legendFormat": "{{device}}",
           "refId": "C"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sanctorium_fan_rpm > 0",
-          "legendFormat": "{{fan}}",
-          "refId": "D"
         }
       ],
       "fieldConfig": {
@@ -766,38 +757,7 @@
             ]
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "D"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "rpm"
-              },
-              {
-                "id": "custom.axisPlacement",
-                "value": "right"
-              },
-              {
-                "id": "custom.axisSoftMin",
-                "value": 0
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    4,
-                    4
-                  ]
-                }
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "tooltip": {
@@ -806,17 +766,81 @@
         },
         "legend": {
           "displayMode": "list",
-          "placement": "bottom",
+          "placement": "right",
           "calcs": [],
           "showLegend": true
         }
       },
-      "description": "CPU: the sensor chosen with CPU_TEMP_SENSOR. Disks: from SMART (sleeping disks pause their line). Dashed lines = motherboard fans in rpm (right axis)."
+      "description": "CPU: the sensor chosen with CPU_TEMP_SENSOR. Disks: from SMART (sleeping disks pause their line)."
+    },
+    {
+      "type": "timeseries",
+      "title": "Fans",
+      "id": 83,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sanctorium_fan_rpm > 0",
+          "legendFormat": "{{fan}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "rpm",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 15,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "right",
+          "calcs": [],
+          "showLegend": true
+        }
+      },
+      "description": "Motherboard fan headers (names set with FAN_NAMES)."
     },
     {
       "type": "timeseries",
       "title": "Disk usage",
-      "id": 83,
+      "id": 84,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -901,7 +925,7 @@
     {
       "type": "timeseries",
       "title": "Disk activity",
-      "id": 84,
+      "id": 85,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -965,7 +989,7 @@
     {
       "type": "timeseries",
       "title": "Top containers – CPU",
-      "id": 85,
+      "id": 86,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1034,7 +1058,7 @@
     {
       "type": "timeseries",
       "title": "Top containers – memory",
-      "id": 86,
+      "id": 87,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1102,7 +1126,7 @@
     {
       "type": "stat",
       "title": "Minecraft",
-      "id": 87,
+      "id": 88,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1189,7 +1213,7 @@
     {
       "type": "timeseries",
       "title": "Minecraft TPS",
-      "id": 88,
+      "id": 89,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1271,7 +1295,7 @@
     {
       "type": "timeseries",
       "title": "Tick time (MSPT)",
-      "id": 89,
+      "id": 90,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1351,7 +1375,7 @@
     {
       "type": "timeseries",
       "title": "Players online",
-      "id": 90,
+      "id": 91,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1415,7 +1439,7 @@
     {
       "type": "timeseries",
       "title": "Minecraft memory",
-      "id": 91,
+      "id": 92,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

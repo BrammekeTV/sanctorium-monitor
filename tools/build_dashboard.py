@@ -635,18 +635,18 @@ ts_panel("CPU · RAM · GPU", targets(tgt(CPU_PCT, "CPU"), tgt(MEM_PCT, "RAM"), 
          overrides=[ov("CPU", {"color": {"mode": "fixed", "fixedColor": "blue"}}),
                     ov("RAM", {"color": {"mode": "fixed", "fixedColor": "purple"}}),
                     ov("GPU", {"color": {"mode": "fixed", "fixedColor": "orange"}})])
+# temperatures (top half) and fans (bottom half) share one 6x8 slot
 ts_panel("Temperatures",
          targets(tgt('sanctorium_cpu_temp_celsius', "CPU"),
                  tgt(f'max(node_hwmon_temp_celsius{{job="node"}} {ARC_HW})', "GPU"),
-                 tgt(DISK_TEMP, "{{device}}"),
-                 tgt(BOARD_FANS, "{{fan}}")),
-         6, 6, h=8, unit="celsius", fill=0, legend="list", steps=TEMP,
-         overrides=[{"matcher": {"id": "byFrameRefID", "options": "D"},
-                     "properties": [{"id": "unit", "value": "rpm"}, {"id": "custom.axisPlacement", "value": "right"},
-                                    {"id": "custom.axisSoftMin", "value": 0},
-                                    {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [4, 4]}}]}],
-         desc="CPU: the sensor chosen with CPU_TEMP_SENSOR. Disks: from SMART (sleeping disks pause their line). "
-              "Dashed lines = motherboard fans in rpm (right axis).")
+                 tgt(DISK_TEMP, "{{device}}")),
+         6, 6, h=4, unit="celsius", fill=0, legend="list", legend_place="right", steps=TEMP,
+         desc="CPU: the sensor chosen with CPU_TEMP_SENSOR. Disks: from SMART (sleeping disks pause their line).")
+ts_panel("Fans",
+         targets(tgt(BOARD_FANS, "{{fan}}")),
+         6, 6, h=4, unit="rpm", fill=15, mn=0, legend="list", legend_place="right",
+         desc="Motherboard fan headers (names set with FAN_NAMES).")
+panels[-1]["gridPos"]["y"] = y[0] + 4
 ts_panel("Disk usage",
          targets(tgt(disk(f'100 * (1 - node_filesystem_avail_bytes{{{REAL_FS}}} / node_filesystem_size_bytes{{{REAL_FS}}})'),
                      "{{disk}}")),

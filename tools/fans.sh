@@ -68,17 +68,53 @@ full() {
     echo "Warning: Dynamix Auto Fan Control is running and may set the fans back. Disable it in its settings first."
   fi
   [ -f "$STATE" ] || : > "$STATE"
+  local -a done_h=() done_p=() before=()
   while read -r h p chip; do
     if [ "${#want[@]}" -gt 0 ] && [[ ! " ${want[*]} " =~ \ $p\  ]]; then continue; fi
+    n=${p#pwm}
     # remember the original mode/duty once, so `auto` can restore it
     grep -q "^$h/$p " "$STATE" || echo "$h/$p $(cat "$h/${p}_enable") $(cat "$h/$p")" >> "$STATE"
-    echo 1 > "$h/${p}_enable"
-    echo 255 > "$h/$p"
-    echo "$(fan_name "${p#pwm}") ($p) -> 100 %"
-    changed=1
+    before+=("$(cat "$h/fan${n}_input" 2>/dev/null || echo -)")
+    # 1st choice: mode 0 = "no fan speed control, full power" (hwmon ABI; what the BIOS fan test does)
+    if echo 0 > "$h/${p}_enable" 2>/dev/null && [ "$(cat "$h/${p}_enable")" = "0" ]; then
+      how="full-power mode"
+    else
+      # fallback: manual mode at maximum duty
+      echo 1 > "$h/${p}_enable" 2>/dev/null || true
+      echo 255 > "$h/$p" 2>/dev/null || true
+      how="manual 255"
+      if [ "$(cat "$h/${p}_enable")" != "1" ] || [ "$(cat "$h/$p")" -lt 250 ]; then
+        how="REJECTED by the chip (enable=$(cat "$h/${p}_enable") duty=$(cat "$h/$p"))"
+      fi
+    fi
+    echo "$(fan_name "$n") ($p): $how"
+    done_h+=("$h"); done_p+=("$p"); changed=1
   done < <(headers)
   [ "$changed" -eq 1 ] || { echo "Nothing changed (no matching fan headers)."; exit 1; }
-  echo "Done. Check with: $0 status   (RPM needs a few seconds to settle)"
+
+  # verify: did the fans actually speed up?
+  echo "Waiting ${FAN_SETTLE:-6}s for the fans to spin up..."
+  sleep "${FAN_SETTLE:-6}"
+  local i slow=0
+  for i in "${!done_h[@]}"; do
+    h=${done_h[$i]}; p=${done_p[$i]}; n=${p#pwm}
+    after=$(cat "$h/fan${n}_input" 2>/dev/null || echo -)
+    [ "$after" = "-" ] || [ "${before[$i]}" = "-" ] || [ "${before[$i]}" -eq 0 ] && {
+      echo "  $(fan_name "$n"): no rpm reading (nothing connected?)"; continue; }
+    pct=$(( (after - before[i]) * 100 / before[i] ))
+    echo "  $(fan_name "$n"): ${before[$i]} -> $after rpm (${pct}%)"
+    [ "$pct" -ge 10 ] || slow=1
+  done
+  if [ "$slow" -eq 1 ]; then
+    cat <<'EOT'
+Some fans did not speed up. Possible reasons:
+  - The fan was already at its maximum (compare with the rpm in the BIOS fan test).
+  - The BIOS/ACPI keeps control of the fan chip and overrides the OS (common on Gigabyte boards).
+    Check `dmesg | grep -i it87`, and in the BIOS set Smart Fan control for that header to "Manual"
+    or a flat curve, then try again.
+  - Dynamix Auto Fan Control (or another tool) is setting the fans back.
+EOT
+  fi
 }
 
 auto() {

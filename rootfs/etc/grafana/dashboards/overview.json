@@ -55,7 +55,7 @@
     {
       "type": "gauge",
       "title": "CPU",
-      "id": 73,
+      "id": 74,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -120,7 +120,7 @@
     {
       "type": "gauge",
       "title": "CPU temp",
-      "id": 74,
+      "id": 75,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -186,7 +186,7 @@
     {
       "type": "gauge",
       "title": "RAM",
-      "id": 75,
+      "id": 76,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -251,7 +251,7 @@
     {
       "type": "gauge",
       "title": "GPU",
-      "id": 76,
+      "id": 77,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -317,7 +317,7 @@
     {
       "type": "gauge",
       "title": "GPU power",
-      "id": 77,
+      "id": 78,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -383,7 +383,7 @@
     {
       "type": "gauge",
       "title": "Array used",
-      "id": 78,
+      "id": 79,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -448,7 +448,7 @@
     {
       "type": "timeseries",
       "title": "Network",
-      "id": 79,
+      "id": 80,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -550,7 +550,7 @@
     {
       "type": "timeseries",
       "title": "CPU · RAM · GPU",
-      "id": 80,
+      "id": 81,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -678,7 +678,7 @@
     {
       "type": "timeseries",
       "title": "Temperatures",
-      "id": 81,
+      "id": 82,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -716,6 +716,15 @@
           "expr": "smartctl_device_temperature{temperature_type=\"current\"} * on(device) group_left(model_name) smartctl_device",
           "legendFormat": "{{device}}",
           "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(node_hwmon_fan_rpm{job=\"node\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",chip_name!~\"i915|xe|amdgpu|nouveau\"}) > 0",
+          "legendFormat": "fan {{sensor}}",
+          "refId": "D"
         }
       ],
       "fieldConfig": {
@@ -757,7 +766,38 @@
             ]
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "fan .*"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "rpm"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "custom.axisSoftMin",
+                "value": 0
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    4,
+                    4
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "tooltip": {
@@ -771,12 +811,12 @@
           "showLegend": true
         }
       },
-      "description": "CPU: Tctl = package, Tccd1 = core die. Disks: from SMART (sleeping disks pause their line)."
+      "description": "CPU: Tctl = package, Tccd1 = core die. Disks: from SMART (sleeping disks pause their line). Dashed lines = motherboard fans in rpm (right axis)."
     },
     {
       "type": "timeseries",
       "title": "Disk usage",
-      "id": 82,
+      "id": 83,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -861,7 +901,7 @@
     {
       "type": "timeseries",
       "title": "Disk activity",
-      "id": 83,
+      "id": 84,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -925,7 +965,7 @@
     {
       "type": "timeseries",
       "title": "Top containers – CPU",
-      "id": 84,
+      "id": 85,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -994,7 +1034,7 @@
     {
       "type": "timeseries",
       "title": "Top containers – memory",
-      "id": 85,
+      "id": 86,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1062,7 +1102,7 @@
     {
       "type": "stat",
       "title": "Minecraft",
-      "id": 86,
+      "id": 87,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1149,7 +1189,7 @@
     {
       "type": "timeseries",
       "title": "Minecraft TPS",
-      "id": 87,
+      "id": 88,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1231,7 +1271,7 @@
     {
       "type": "timeseries",
       "title": "Tick time (MSPT)",
-      "id": 88,
+      "id": 89,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1311,7 +1351,7 @@
     {
       "type": "timeseries",
       "title": "Players online",
-      "id": 89,
+      "id": 90,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1375,7 +1415,7 @@
     {
       "type": "timeseries",
       "title": "Minecraft memory",
-      "id": 90,
+      "id": 91,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

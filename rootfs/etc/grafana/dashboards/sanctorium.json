@@ -1167,22 +1167,91 @@
       "description": "Ryzen: k10temp Tctl = CPU package, Tccd1 = the 8-core die. Board sensors appear if the Dynamix System Temperature plugin has loaded their driver."
     },
     {
+      "type": "timeseries",
+      "title": "Fan speeds",
+      "id": 18,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(node_hwmon_fan_rpm{job=\"node\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",chip_name!~\"i915|xe|amdgpu|nouveau\"}) > 0",
+          "legendFormat": "{{chip_name}} {{sensor}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "rpm",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "lineInterpolation": "smooth",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "gradientMode": "opacity",
+            "axisBorderShow": false,
+            "axisSoftMin": 0,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "lastNotNull",
+            "min",
+            "max"
+          ],
+          "showLegend": true,
+          "sortBy": "Last *"
+        }
+      },
+      "description": "Motherboard fan headers (fan1 is usually CPU_FAN). Needs the board's sensor driver: Dynamix System Temperature plugin -> Detect -> Load drivers. Set fans to 100 % with tools/fans.sh."
+    },
+    {
       "type": "row",
       "title": "Memory",
-      "id": 18,
+      "id": 19,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 20
+        "y": 27
       },
       "panels": []
     },
     {
       "type": "gauge",
       "title": "RAM usage",
-      "id": 19,
+      "id": 20,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1191,7 +1260,7 @@
         "h": 6,
         "w": 4,
         "x": 0,
-        "y": 21
+        "y": 28
       },
       "targets": [
         {
@@ -1247,7 +1316,7 @@
     {
       "type": "stat",
       "title": "Total RAM",
-      "id": 20,
+      "id": 21,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1256,7 +1325,7 @@
         "h": 3,
         "w": 3,
         "x": 4,
-        "y": 21
+        "y": 28
       },
       "targets": [
         {
@@ -1308,7 +1377,7 @@
     {
       "type": "stat",
       "title": "Available",
-      "id": 21,
+      "id": 22,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1317,7 +1386,7 @@
         "h": 3,
         "w": 3,
         "x": 4,
-        "y": 24
+        "y": 31
       },
       "targets": [
         {
@@ -1367,7 +1436,7 @@
     {
       "type": "timeseries",
       "title": "Memory breakdown",
-      "id": 22,
+      "id": 23,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1376,7 +1445,7 @@
         "h": 8,
         "w": 9,
         "x": 7,
-        "y": 21
+        "y": 28
       },
       "targets": [
         {
@@ -1463,7 +1532,7 @@
     {
       "type": "timeseries",
       "title": "Top containers by memory",
-      "id": 23,
+      "id": 24,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1472,7 +1541,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 21
+        "y": 28
       },
       "targets": [
         {
@@ -1528,20 +1597,20 @@
     {
       "type": "row",
       "title": "GPU (Intel Arc A310)",
-      "id": 24,
+      "id": 25,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 29
+        "y": 36
       },
       "panels": []
     },
     {
       "type": "gauge",
       "title": "Video engine (Quick Sync)",
-      "id": 25,
+      "id": 26,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1550,7 +1619,7 @@
         "h": 6,
         "w": 4,
         "x": 0,
-        "y": 30
+        "y": 37
       },
       "targets": [
         {
@@ -1607,7 +1676,7 @@
     {
       "type": "gauge",
       "title": "Render / 3D",
-      "id": 26,
+      "id": 27,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1616,7 +1685,7 @@
         "h": 6,
         "w": 4,
         "x": 4,
-        "y": 30
+        "y": 37
       },
       "targets": [
         {
@@ -1672,7 +1741,7 @@
     {
       "type": "gauge",
       "title": "GPU temperature",
-      "id": 27,
+      "id": 28,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1681,7 +1750,7 @@
         "h": 6,
         "w": 4,
         "x": 8,
-        "y": 30
+        "y": 37
       },
       "targets": [
         {
@@ -1738,7 +1807,7 @@
     {
       "type": "stat",
       "title": "GPU power",
-      "id": 28,
+      "id": 29,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1747,7 +1816,7 @@
         "h": 3,
         "w": 4,
         "x": 12,
-        "y": 30
+        "y": 37
       },
       "targets": [
         {
@@ -1807,7 +1876,7 @@
     {
       "type": "stat",
       "title": "Fan",
-      "id": 29,
+      "id": 30,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1816,7 +1885,7 @@
         "h": 3,
         "w": 4,
         "x": 16,
-        "y": 30
+        "y": 37
       },
       "targets": [
         {
@@ -1868,7 +1937,7 @@
     {
       "type": "stat",
       "title": "Video enhance",
-      "id": 30,
+      "id": 31,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1877,7 +1946,7 @@
         "h": 3,
         "w": 4,
         "x": 20,
-        "y": 30
+        "y": 37
       },
       "targets": [
         {
@@ -1937,7 +2006,7 @@
     {
       "type": "stat",
       "title": "Clock",
-      "id": 31,
+      "id": 32,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1946,7 +2015,7 @@
         "h": 3,
         "w": 4,
         "x": 12,
-        "y": 33
+        "y": 40
       },
       "targets": [
         {
@@ -1997,7 +2066,7 @@
     {
       "type": "stat",
       "title": "Idle (RC6)",
-      "id": 32,
+      "id": 33,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2006,7 +2075,7 @@
         "h": 3,
         "w": 4,
         "x": 16,
-        "y": 33
+        "y": 40
       },
       "targets": [
         {
@@ -2058,7 +2127,7 @@
     {
       "type": "stat",
       "title": "Blitter",
-      "id": 33,
+      "id": 34,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2067,7 +2136,7 @@
         "h": 3,
         "w": 4,
         "x": 20,
-        "y": 33
+        "y": 40
       },
       "targets": [
         {
@@ -2126,7 +2195,7 @@
     {
       "type": "timeseries",
       "title": "Engine load",
-      "id": 34,
+      "id": 35,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2135,7 +2204,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 36
+        "y": 43
       },
       "targets": [
         {
@@ -2223,7 +2292,7 @@
     {
       "type": "timeseries",
       "title": "Clock, power & temperature",
-      "id": 35,
+      "id": 36,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2232,7 +2301,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 36
+        "y": 43
       },
       "targets": [
         {
@@ -2369,20 +2438,20 @@
     {
       "type": "row",
       "title": "Storage",
-      "id": 36,
+      "id": 37,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 44
+        "y": 51
       },
       "panels": []
     },
     {
       "type": "bargauge",
       "title": "Array disks & pools – used",
-      "id": 37,
+      "id": 38,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2391,7 +2460,7 @@
         "h": 10,
         "w": 8,
         "x": 0,
-        "y": 45
+        "y": 52
       },
       "targets": [
         {
@@ -2454,7 +2523,7 @@
     {
       "type": "table",
       "title": "Filesystems",
-      "id": 38,
+      "id": 39,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2463,7 +2532,7 @@
         "h": 10,
         "w": 9,
         "x": 8,
-        "y": 45
+        "y": 52
       },
       "targets": [
         {
@@ -2645,7 +2714,7 @@
     {
       "type": "table",
       "title": "Disk health (SMART)",
-      "id": 39,
+      "id": 40,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2654,7 +2723,7 @@
         "h": 10,
         "w": 7,
         "x": 17,
-        "y": 45
+        "y": 52
       },
       "targets": [
         {
@@ -2866,7 +2935,7 @@
     {
       "type": "timeseries",
       "title": "Disk read / write",
-      "id": 40,
+      "id": 41,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2875,7 +2944,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 55
+        "y": 62
       },
       "targets": [
         {
@@ -2944,7 +3013,7 @@
     {
       "type": "timeseries",
       "title": "Disk temperatures",
-      "id": 41,
+      "id": 42,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -2953,7 +3022,7 @@
         "h": 8,
         "w": 6,
         "x": 12,
-        "y": 55
+        "y": 62
       },
       "targets": [
         {
@@ -3018,7 +3087,7 @@
     {
       "type": "timeseries",
       "title": "Disk busy %",
-      "id": 42,
+      "id": 43,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3027,7 +3096,7 @@
         "h": 8,
         "w": 6,
         "x": 18,
-        "y": 55
+        "y": 62
       },
       "targets": [
         {
@@ -3087,20 +3156,20 @@
     {
       "type": "row",
       "title": "Network",
-      "id": 43,
+      "id": 44,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 63
+        "y": 70
       },
       "panels": []
     },
     {
       "type": "stat",
       "title": "Download now",
-      "id": 44,
+      "id": 45,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3109,7 +3178,7 @@
         "h": 4,
         "w": 4,
         "x": 0,
-        "y": 64
+        "y": 71
       },
       "targets": [
         {
@@ -3160,7 +3229,7 @@
     {
       "type": "stat",
       "title": "Upload now",
-      "id": 45,
+      "id": 46,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3169,7 +3238,7 @@
         "h": 4,
         "w": 4,
         "x": 4,
-        "y": 64
+        "y": 71
       },
       "targets": [
         {
@@ -3220,7 +3289,7 @@
     {
       "type": "stat",
       "title": "Downloaded (range)",
-      "id": 46,
+      "id": 47,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3229,7 +3298,7 @@
         "h": 4,
         "w": 4,
         "x": 8,
-        "y": 64
+        "y": 71
       },
       "targets": [
         {
@@ -3282,7 +3351,7 @@
     {
       "type": "stat",
       "title": "Uploaded (range)",
-      "id": 47,
+      "id": 48,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3291,7 +3360,7 @@
         "h": 4,
         "w": 4,
         "x": 12,
-        "y": 64
+        "y": 71
       },
       "targets": [
         {
@@ -3344,7 +3413,7 @@
     {
       "type": "stat",
       "title": "Link speed",
-      "id": 48,
+      "id": 49,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3353,7 +3422,7 @@
         "h": 4,
         "w": 4,
         "x": 16,
-        "y": 64
+        "y": 71
       },
       "targets": [
         {
@@ -3405,7 +3474,7 @@
     {
       "type": "stat",
       "title": "Errors + drops (range)",
-      "id": 49,
+      "id": 50,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3414,7 +3483,7 @@
         "h": 4,
         "w": 4,
         "x": 20,
-        "y": 64
+        "y": 71
       },
       "targets": [
         {
@@ -3475,7 +3544,7 @@
     {
       "type": "timeseries",
       "title": "Traffic per interface",
-      "id": 50,
+      "id": 51,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3484,7 +3553,7 @@
         "h": 9,
         "w": 16,
         "x": 0,
-        "y": 68
+        "y": 75
       },
       "targets": [
         {
@@ -3553,7 +3622,7 @@
     {
       "type": "timeseries",
       "title": "Packets per second",
-      "id": 51,
+      "id": 52,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3562,7 +3631,7 @@
         "h": 9,
         "w": 8,
         "x": 16,
-        "y": 68
+        "y": 75
       },
       "targets": [
         {
@@ -3629,7 +3698,7 @@
     {
       "type": "timeseries",
       "title": "Top containers by network traffic",
-      "id": 52,
+      "id": 53,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3638,7 +3707,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 77
+        "y": 84
       },
       "targets": [
         {
@@ -3699,7 +3768,7 @@
     {
       "type": "timeseries",
       "title": "Errors & drops",
-      "id": 53,
+      "id": 54,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3708,7 +3777,7 @@
         "h": 8,
         "w": 6,
         "x": 12,
-        "y": 77
+        "y": 84
       },
       "targets": [
         {
@@ -3790,7 +3859,7 @@
     {
       "type": "timeseries",
       "title": "TCP connections",
-      "id": 54,
+      "id": 55,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3799,7 +3868,7 @@
         "h": 8,
         "w": 6,
         "x": 18,
-        "y": 77
+        "y": 84
       },
       "targets": [
         {
@@ -3864,20 +3933,20 @@
     {
       "type": "row",
       "title": "Docker containers",
-      "id": 55,
+      "id": 56,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 85
+        "y": 92
       },
       "panels": []
     },
     {
       "type": "timeseries",
       "title": "Top containers by CPU",
-      "id": 56,
+      "id": 57,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3886,7 +3955,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 86
+        "y": 93
       },
       "targets": [
         {
@@ -3947,7 +4016,7 @@
     {
       "type": "stat",
       "title": "Running containers",
-      "id": 57,
+      "id": 58,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -3956,7 +4025,7 @@
         "h": 8,
         "w": 4,
         "x": 12,
-        "y": 86
+        "y": 93
       },
       "targets": [
         {
@@ -4007,7 +4076,7 @@
     {
       "type": "bargauge",
       "title": "Container memory",
-      "id": 58,
+      "id": 59,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4016,7 +4085,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 86
+        "y": 93
       },
       "targets": [
         {
@@ -4069,20 +4138,20 @@
     {
       "type": "row",
       "title": "Minecraft servers",
-      "id": 59,
+      "id": 60,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 94
+        "y": 101
       },
       "panels": []
     },
     {
       "type": "table",
       "title": "Servers",
-      "id": 60,
+      "id": 61,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4091,7 +4160,7 @@
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 95
+        "y": 102
       },
       "targets": [
         {
@@ -4455,7 +4524,7 @@
     {
       "type": "timeseries",
       "title": "TPS",
-      "id": 61,
+      "id": 62,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4464,7 +4533,7 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 101
+        "y": 108
       },
       "targets": [
         {
@@ -4527,7 +4596,7 @@
     {
       "type": "timeseries",
       "title": "Tick time (MSPT)",
-      "id": 62,
+      "id": 63,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4536,7 +4605,7 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 101
+        "y": 108
       },
       "targets": [
         {
@@ -4605,7 +4674,7 @@
     {
       "type": "timeseries",
       "title": "Players online",
-      "id": 63,
+      "id": 64,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4614,7 +4683,7 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 101
+        "y": 108
       },
       "targets": [
         {
@@ -4672,7 +4741,7 @@
     {
       "type": "timeseries",
       "title": "Server memory (RSS)",
-      "id": 64,
+      "id": 65,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4681,7 +4750,7 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 108
+        "y": 115
       },
       "targets": [
         {
@@ -4771,7 +4840,7 @@
     {
       "type": "timeseries",
       "title": "Server CPU",
-      "id": 65,
+      "id": 66,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4780,7 +4849,7 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 108
+        "y": 115
       },
       "targets": [
         {
@@ -4840,7 +4909,7 @@
     {
       "type": "state-timeline",
       "title": "Uptime history",
-      "id": 66,
+      "id": 67,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4849,7 +4918,7 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 108
+        "y": 115
       },
       "targets": [
         {
@@ -4912,7 +4981,7 @@
     {
       "type": "timeseries",
       "title": "Entities by type (top 10)",
-      "id": 67,
+      "id": 68,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4921,7 +4990,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 115
+        "y": 122
       },
       "targets": [
         {
@@ -4981,7 +5050,7 @@
     {
       "type": "timeseries",
       "title": "Loaded chunks",
-      "id": 68,
+      "id": 69,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -4990,7 +5059,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 115
+        "y": 122
       },
       "targets": [
         {
@@ -5049,7 +5118,7 @@
     {
       "type": "timeseries",
       "title": "Tick time per dimension",
-      "id": 69,
+      "id": 70,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -5058,7 +5127,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 115
+        "y": 122
       },
       "targets": [
         {
@@ -5134,7 +5203,7 @@
     {
       "type": "timeseries",
       "title": "JVM heap",
-      "id": 70,
+      "id": 71,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -5143,7 +5212,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 123
+        "y": 130
       },
       "targets": [
         {
@@ -5233,7 +5302,7 @@
     {
       "type": "timeseries",
       "title": "Garbage collection time",
-      "id": 71,
+      "id": 72,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -5242,7 +5311,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 123
+        "y": 130
       },
       "targets": [
         {
@@ -5302,7 +5371,7 @@
     {
       "type": "table",
       "title": "Players online now",
-      "id": 72,
+      "id": 73,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -5311,7 +5380,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 123
+        "y": 130
       },
       "targets": [
         {

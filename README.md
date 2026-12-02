@@ -11,7 +11,7 @@ Two dashboards:
 | Section | What it shows |
 |---|---|
 | Details: overview row | uptime, CPU temp, CPU, RAM, array %, GPU, network, running containers, MC servers & players |
-| CPU | usage, per-mode, per-core, load average, Ryzen Tctl/Tccd temperatures |
+| CPU | usage, per-mode, per-core, load average, Ryzen Tctl/Tccd temperatures, motherboard fan speeds |
 | Memory | RAM used/cache/free, top containers by memory |
 | GPU (Intel Arc A310) | Quick Sync video engine, render/3D, video enhance, blitter, clock, power, idle %, temperature & fan |
 | Storage | used % per array disk & pool, filesystem table, read/write, busy %, SMART health, disk temps, power-on hours |
@@ -79,6 +79,27 @@ sockets) at `/hostrun`. Data lives in `/mnt/user/appdata/sanctorium-monitor`.
   several servers share one Crafty/Pterodactyl/AMP container.
 - **Troubleshooting:** `http://<unraid-ip>:9090/targets` shows which collectors are UP. The container log
   (Docker tab → container icon → Logs) shows every component's output.
+
+## Fan speed & fan control
+
+Fan RPMs come from the motherboard's sensor chip. If the **Fan speeds** panel is empty, load the driver:
+Settings → System Temperature (Dynamix System Temperature plugin) → **Detect** → **Load drivers**.
+
+`tools/fans.sh` runs on the Unraid host (not in the container) and can force the fans to 100 %:
+
+```bash
+mkdir -p /boot/config/sanctorium
+wget -qO /boot/config/sanctorium/fans.sh https://raw.githubusercontent.com/BrammekeTV/sanctorium-monitor/main/tools/fans.sh
+
+bash /boot/config/sanctorium/fans.sh status       # mode, duty % and rpm per fan header
+bash /boot/config/sanctorium/fans.sh full         # all motherboard fans to 100 %
+bash /boot/config/sanctorium/fans.sh full pwm1    # only one header (pwm1 is usually CPU_FAN)
+bash /boot/config/sanctorium/fans.sh auto         # restore the previous (BIOS / SmartFan) settings
+```
+
+GPU fans are never touched. Manual settings reset on reboot. If Dynamix Auto Fan Control is installed, disable it
+first or it will set the fans back. With the **User Scripts** plugin you can make "Fans 100 %" and "Fans auto"
+buttons that run these commands.
 
 ## Editing the dashboard
 

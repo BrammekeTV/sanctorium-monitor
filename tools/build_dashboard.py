@@ -80,8 +80,8 @@ CORES = 'scalar(count(count by (cpu) (node_cpu_seconds_total{job="node"})))'
 
 
 # motherboard fan headers (GPU fans excluded). Unplugged headers report 0 rpm and are hidden.
-BOARD_FANS = ('(node_hwmon_fan_rpm{job="node"} * on(chip) group_left(chip_name) '
-              'node_hwmon_chip_names{job="node",chip_name!~"i915|xe|amdgpu|nouveau"}) > 0')
+# recorded by the container with friendly names (FAN_NAMES), label `fan`
+BOARD_FANS = 'sanctorium_fan_rpm > 0'
 
 
 def ts_panel(title, ts, x, w, h=8, unit="none", stack=False, fill=18, mn=None, mx=None,
@@ -225,9 +225,9 @@ ts_panel("CPU / motherboard temperatures",
          desc="Ryzen: k10temp Tctl = CPU package, Tccd1 = the 8-core die. Board sensors appear if the Dynamix System Temperature plugin has loaded their driver.")
 y[0] += 8
 ts_panel("Fan speeds",
-         targets(tgt(BOARD_FANS, "{{chip_name}} {{sensor}}")),
+         targets(tgt(BOARD_FANS, "{{fan}}")),
          0, 24, h=7, unit="rpm", fill=10, mn=0, legend_calcs=("lastNotNull", "min", "max"), legend_place="right",
-         desc="Motherboard fan headers (fan1 is usually CPU_FAN). Needs the board's sensor driver: Dynamix System Temperature plugin -> Detect -> Load drivers. Set fans to 100 % with tools/fans.sh.")
+         desc="Motherboard fan headers (names set with FAN_NAMES). Needs the board's sensor driver: Dynamix System Temperature plugin -> Detect -> Load drivers. Set fans to 100 % with tools/fans.sh.")
 panels[-1]["options"]["legend"]["sortBy"] = "Last *"
 y[0] += 7
 
@@ -639,10 +639,12 @@ ts_panel("Temperatures",
          targets(tgt('sanctorium_cpu_temp_celsius', "CPU"),
                  tgt(f'max(node_hwmon_temp_celsius{{job="node"}} {ARC_HW})', "GPU"),
                  tgt(DISK_TEMP, "{{device}}"),
-                 tgt(BOARD_FANS, "fan {{sensor}}")),
+                 tgt(BOARD_FANS, "{{fan}}")),
          6, 6, h=8, unit="celsius", fill=0, legend="list", steps=TEMP,
-         overrides=[ov_regex("fan .*", {"unit": "rpm", "custom.axisPlacement": "right", "custom.axisSoftMin": 0,
-                                        "custom.lineStyle": {"fill": "dash", "dash": [4, 4]}})],
+         overrides=[{"matcher": {"id": "byFrameRefID", "options": "D"},
+                     "properties": [{"id": "unit", "value": "rpm"}, {"id": "custom.axisPlacement", "value": "right"},
+                                    {"id": "custom.axisSoftMin", "value": 0},
+                                    {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [4, 4]}}]}],
          desc="CPU: the sensor chosen with CPU_TEMP_SENSOR. Disks: from SMART (sleeping disks pause their line). "
               "Dashed lines = motherboard fans in rpm (right axis).")
 ts_panel("Disk usage",

@@ -1186,8 +1186,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(node_hwmon_fan_rpm{job=\"node\"} * on(chip) group_left(chip_name) node_hwmon_chip_names{job=\"node\",chip_name!~\"i915|xe|amdgpu|nouveau\"}) > 0",
-          "legendFormat": "{{chip_name}} {{sensor}}",
+          "expr": "sanctorium_fan_rpm > 0",
+          "legendFormat": "{{fan}}",
           "refId": "A"
         }
       ],
@@ -1233,7 +1233,7 @@
           "sortBy": "Last *"
         }
       },
-      "description": "Motherboard fan headers (fan1 is usually CPU_FAN). Needs the board's sensor driver: Dynamix System Temperature plugin -> Detect -> Load drivers. Set fans to 100 % with tools/fans.sh."
+      "description": "Motherboard fan headers (names set with FAN_NAMES). Needs the board's sensor driver: Dynamix System Temperature plugin -> Detect -> Load drivers. Set fans to 100 % with tools/fans.sh."
     },
     {
       "type": "row",

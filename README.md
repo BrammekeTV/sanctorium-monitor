@@ -93,6 +93,10 @@ in the BIOS or Unraid's dashboard, e.g. `gigabyte_wmi:temp3`. If that sensor dis
 Fan RPMs come from the motherboard's sensor chip. If the **Fan speeds** panel is empty, load the driver:
 Settings → System Temperature (Dynamix System Temperature plugin) → **Detect** → **Load drivers**.
 
+Fan names come from **Fan names** (`FAN_NAMES`, e.g. `fan1=CPU fan,fan2=System fan 1,fan3=System fan 2`, the
+default). Headers without a name show as `fan4`, … To check which header is which, run `fans.sh full pwmN` and watch
+which fan speeds up.
+
 `tools/fans.sh` runs on the Unraid host (not in the container) and can force the fans to 100 %:
 
 ```bash

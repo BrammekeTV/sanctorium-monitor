@@ -5,11 +5,13 @@
 #   fans.sh full [pwmN..]  force fans to 100 % (all headers, or only the ones listed, e.g. pwm1 pwm2)
 #   fans.sh auto           give control back (restores the settings saved by `full`)
 #
+# Fan names: FAN_NAMES="fan1=CPU fan,fan2=System fan 1" (same format as the container setting).
 # Needs the board's sensor driver (Dynamix System Temperature plugin -> Detect -> Load drivers).
 # GPU fans are left alone. Settings don't survive a reboot – the BIOS fan curve comes back.
 set -euo pipefail
 
 STATE=/tmp/sanctorium-fans.state
+FAN_NAMES="${FAN_NAMES-fan1=CPU fan,fan2=System fan 1,fan3=System fan 2}"
 SKIP_CHIPS='^(i915|xe|amdgpu|nouveau|nvme|k10temp|drivetemp|acpitz)$'
 
 [ "$(id -u)" -eq 0 ] || { echo "Run as root (the Unraid terminal is root)."; exit 1; }
@@ -24,6 +26,15 @@ headers() { # prints: <hwmon dir> <pwmN> <chip name>
   done
 }
 
+fan_name() { # $1 = header number -> friendly name, or "fanN"
+  local f names
+  IFS=',' read -ra names <<< "$FAN_NAMES"
+  for f in "${names[@]}"; do
+    if [ "${f%%=*}" = "fan$1" ]; then echo "${f#*=}"; return 0; fi
+  done
+  echo "fan$1"
+}
+
 mode_name() {
   case "$1" in
     0) echo "full speed (no control)";; 1) echo "manual";; 2) echo "auto (thermal cruise)";;
@@ -34,21 +45,21 @@ mode_name() {
 
 status() {
   local found=0
-  printf '%-10s %-6s %-26s %6s %8s\n' CHIP HEADER MODE DUTY RPM
+  printf '%-14s %-8s %-6s %-24s %6s %8s\n' NAME CHIP HEADER MODE DUTY RPM
   while read -r h p chip; do
     found=1
     n=${p#pwm}
     en=$(cat "$h/${p}_enable" 2>/dev/null || echo "?")
     duty=$(cat "$h/$p" 2>/dev/null || echo 0)
     rpm=$(cat "$h/fan${n}_input" 2>/dev/null || echo "-")
-    printf '%-10s %-6s %-26s %5s%% %8s\n' "$chip" "$p" "$(mode_name "$en")" "$(( duty * 100 / 255 ))" "$rpm"
+    printf '%-14s %-8s %-6s %-24s %5s%% %8s\n' "$(fan_name "$n")" "$chip" "$p" "$(mode_name "$en")" "$(( duty * 100 / 255 ))" "$rpm"
   done < <(headers)
   if [ "$found" -eq 0 ]; then
     echo "No controllable fan headers found."
     echo "Load the board's sensor driver: Settings > System Temperature (Dynamix plugin) > Detect > Load drivers."
     exit 1
   fi
-  echo "(fan1 / pwm1 is usually CPU_FAN, but boards differ – watch the RPM column while testing.)"
+  echo "(To check a name: run 'full pwmN' and see which fan speeds up.)"
 }
 
 full() {
@@ -63,7 +74,7 @@ full() {
     grep -q "^$h/$p " "$STATE" || echo "$h/$p $(cat "$h/${p}_enable") $(cat "$h/$p")" >> "$STATE"
     echo 1 > "$h/${p}_enable"
     echo 255 > "$h/$p"
-    echo "$chip $p -> 100 %"
+    echo "$(fan_name "${p#pwm}") ($p) -> 100 %"
     changed=1
   done < <(headers)
   [ "$changed" -eq 1 ] || { echo "Nothing changed (no matching fan headers)."; exit 1; }

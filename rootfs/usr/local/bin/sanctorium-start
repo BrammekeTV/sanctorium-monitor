@@ -8,7 +8,7 @@ P_NODE=39100 P_CADVISOR=39101 P_SMART=39102 P_IGPU=39103 P_MC=39105 P_MCX=39106
 : "${GRAFANA_PORT:=3000}" "${PROMETHEUS_PORT:=9090}" "${PROMETHEUS_RETENTION:=30d}"
 : "${GRAFANA_ADMIN_USER:=admin}" "${GRAFANA_ADMIN_PASSWORD:=changeme}"
 : "${MC_JAVA_SERVERS:=}" "${MC_BEDROCK_SERVERS:=}" "${MC_RCON:=}" "${MC_METRICS:=}" "${INTEL_GPU_DEVICE:=}"
-: "${CPU_TEMP_SENSOR:=}"
+: "${CPU_TEMP_SENSOR:=}" "${FAN_NAMES=fan1=CPU fan,fan2=System fan 1,fan3=System fan 2}"
 export INTEL_GPU_DEVICE
 ROOT="${HOST_ROOT:-/rootfs}"
 # Only the host's /mnt needs to be mounted (at /rootfs/mnt): mount points are read from the host's
@@ -59,6 +59,25 @@ groups:
       - record: sanctorium_cpu_temp_celsius
         expr: '${CPU_TEMP_EXPR}'
 EOT
+
+# Friendly fan names: FAN_NAMES="fan1=CPU fan,fan2=System fan 1" -> sanctorium_fan_rpm{fan="CPU fan"}.
+# Headers without a name keep their sensor name (fan4, ...). GPU fans are excluded.
+fan_sel() { # $1 = extra matcher for node_hwmon_fan_rpm
+  printf '(node_hwmon_fan_rpm{job="node"%s} * on(chip) group_left(chip_name) node_hwmon_chip_names{job="node",chip_name!~"i915|xe|amdgpu|nouveau"})' "$1"
+}
+named=""; FAN_EXPR=""
+IFS=',' read -ra FANS <<< "${FAN_NAMES}"
+for f in "${FANS[@]}"; do
+  key="${f%%=*}"; key="${key// /}"; name="${f#*=}"
+  name="$(echo "$name" | tr -cd 'A-Za-z0-9 _().#-' | sed 's/^ *//;s/ *$//')"
+  [[ "$key" =~ ^fan[0-9]+$ && -n "$name" && "$f" == *=* ]] || { [ -n "$f" ] && echo "WARN: FAN_NAMES entry '$f' should look like fan1=CPU fan"; continue; }
+  FAN_EXPR+="label_replace($(fan_sel ",sensor=\"$key\""), \"fan\", \"$name\", \"sensor\", \".*\") or "
+  named="${named:+$named|}$key"
+  echo "INFO: fan $key = $name"
+done
+# one rule (named fans OR'ed together, then every other header under its sensor name)
+FAN_EXPR+="label_replace($(fan_sel "${named:+,sensor!~\"$named\"}"), \"fan\", \"\$1\", \"sensor\", \"(.*)\")"
+printf "      - record: sanctorium_fan_rpm\n        expr: '%s'\n" "$FAN_EXPR" >> "$RULES"
 
 cat > "$PROM" <<EOT
 global:
